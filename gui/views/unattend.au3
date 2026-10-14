@@ -23,7 +23,6 @@
 
 
 ; Controls
-#include "../controls/button.au3"
 
 ; Modules
 #include "../modules/i18n.au3"
@@ -294,10 +293,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     _GUICtrlListView_SetColumnWidth($idViewUnattendPartitionTblList, 5, $iPartCol5W)
 
     ; Insert default GPT partition rows
-    GUICtrlCreateListViewItem("1|EFI|System|512||FAT32", $idViewUnattendPartitionTblList)
-    GUICtrlCreateListViewItem("2|MSR||16||", $idViewUnattendPartitionTblList)
-    GUICtrlCreateListViewItem("3|Primary|Windows|102400|C|NTFS", $idViewUnattendPartitionTblList)
-    GUICtrlCreateListViewItem("4|Recovery|Recovery|1024||NTFS", $idViewUnattendPartitionTblList)
+    _UnattendPartFillDefaults(True)
     _GUICtrlListView_SetItemSelected($idViewUnattendPartitionTblList, 0, True, True)
 
     ; Partition Input Edit Row (aligned with columns 1..5)
@@ -531,7 +527,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     Local $aBloat = dataLoadCsv("bloatwares.csv")
     For $i = 1 To UBound($aBloat, 1) - 1
         Local $sPkg = $aBloat[$i][0]
-        Local $sDesc = _UnattendGetBloatwareDesc($sPkg, $aBloat[$i][1])
+        Local $sDesc = i18nGet("unattend.bloatware.desc." & $sPkg, $aBloat[$i][1])
         GUICtrlCreateListViewItem($sPkg & "|" & $sDesc, $idViewUnattendBloatwareTblList)
         _GUICtrlListView_SetItemChecked($idViewUnattendBloatwareTblList, $i - 1, True)
     Next
@@ -565,12 +561,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     GUIRegisterMsg($WM_COMMAND, "unattendOnWM_COMMAND")
     GUIRegisterMsg($WM_NOTIFY,  "unattendOnWM_NOTIFY")
 
+    _UnattendInitTableEdits()
     _UnattendUpdatePartAutomationState(2)
     _UnattendUpdateAccAutomationState(1)
 
     ; Initialize & load AutoInstaller.xml (cloned from sample.xml if missing)
     xmlEnsureFile()
-    viewUnattendLoadValues(xmlGetAutoPath())
+    viewUnattendLoadValues($rUnattendAutoXml)
 
     viewUnattendApplyLang()
     viewUnattendApplyTheme()
@@ -587,6 +584,15 @@ EndFunc
 Func viewUnattendSaveValues($sTargetFile)
     Local $oData = viewUnattendCollectToDict()
     Return unattendExportToFile($sTargetFile, $oData)
+EndFunc
+
+; Write AutoInstaller.xml (the partition mode chosen here) and Manual.xml (same settings, but Windows Setup
+; asks for the disk): the two templates the Ventoy menu offers
+Func viewUnattendSaveTemplates()
+    Local $oData = viewUnattendCollectToDict()
+    If Not unattendExportToFile($rUnattendAutoXml, $oData) Then Return False
+    $oData.Item("PartitionAutomation") = 0
+    Return unattendExportToFile($rUnattendDir & "Manual.xml", $oData)
 EndFunc
 
 Func viewUnattendCollectToDict()
@@ -1038,7 +1044,7 @@ Func viewUnattendApplyLang()
     Local $aBloatLang = dataLoadCsv("bloatwares.csv")
     For $i = 1 To UBound($aBloatLang, 1) - 1
         Local $sPkg = $aBloatLang[$i][0]
-        Local $sDesc = _UnattendGetBloatwareDesc($sPkg, $aBloatLang[$i][1])
+        Local $sDesc = i18nGet("unattend.bloatware.desc." & $sPkg, $aBloatLang[$i][1])
         _GUICtrlListView_SetItemText($idViewUnattendBloatwareTblList, $i - 1, $sDesc, 1)
     Next
 
@@ -1048,52 +1054,16 @@ Func viewUnattendApplyLang()
     GUICtrlSetTip($idViewUnattendScriptsEditLbl, i18nGet("unattend.scripts.edit.tip", "PowerShell commands to execute after installation"))
     GUICtrlSetTip($idViewUnattendScriptsEditEdit, i18nGet("unattend.scripts.edit.tip", "PowerShell commands to execute after installation"))
 
-    If $g_hCurrentView = $hViewUnattend Then
-        GUICtrlSetData($a_idToolBarBtn[0], i18nGet("reset.btn.title", "Reset"))
-        GUICtrlSetTip($a_idToolBarBtn[0], i18nGet("reset.btn.tip", "Reset all values in this view to defaults"))
-        GUICtrlSetData($a_idToolBarBtn[1], i18nGet("import.btn.title", "Import"))
-        GUICtrlSetTip($a_idToolBarBtn[1], i18nGet("import.btn.tip", "Import autounattend.xml configuration"))
-        GUICtrlSetData($a_idToolBarBtn[2], i18nGet("export.btn.title", "Export"))
-        GUICtrlSetTip($a_idToolBarBtn[2], i18nGet("export.btn.tip", "Export configuration to autounattend.xml"))
-        GUICtrlSetData($a_idToolBarBtn[3], i18nGet("open.btn.title", "Open"))
-        GUICtrlSetTip($a_idToolBarBtn[3], i18nGet("open.btn.tip", "Save and open XML configuration in text editor"))
-        GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.title", "Save"))
-        GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.tip", "Save configuration to AutoInstaller.xml"))
-        GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.title", "Cancel"))
-        GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
-    EndIf
+    If $g_hCurrentView = $hViewUnattend Then viewUnattendToolBar()
 EndFunc
 
 Func viewUnattendToolBar()
-    ; Button Index 0: [Reset]
-    GUICtrlSetData($a_idToolBarBtn[0], i18nGet("reset.btn.title", "Reset"))
-    GUICtrlSetTip($a_idToolBarBtn[0], i18nGet("reset.btn.tip", "Reset all values in this view to defaults"))
-    GUICtrlSetState($a_idToolBarBtn[0], $GUI_SHOW)
-
-    ; Button Index 1: [Import]
-    GUICtrlSetData($a_idToolBarBtn[1], i18nGet("import.btn.title", "Import"))
-    GUICtrlSetTip($a_idToolBarBtn[1], i18nGet("import.btn.tip", "Import autounattend.xml configuration"))
-    GUICtrlSetState($a_idToolBarBtn[1], $GUI_SHOW)
-
-    ; Button Index 2: [Export]
-    GUICtrlSetData($a_idToolBarBtn[2], i18nGet("export.btn.title", "Export"))
-    GUICtrlSetTip($a_idToolBarBtn[2], i18nGet("export.btn.tip", "Export configuration to autounattend.xml"))
-    GUICtrlSetState($a_idToolBarBtn[2], $GUI_SHOW)
-
-    ; Button Index 3: [Open]
-    GUICtrlSetData($a_idToolBarBtn[3], i18nGet("open.btn.title", "Open"))
-    GUICtrlSetTip($a_idToolBarBtn[3], i18nGet("open.btn.tip", "Save and open XML configuration in text editor"))
-    GUICtrlSetState($a_idToolBarBtn[3], $GUI_SHOW)
-
-    ; Button Index 6: [Save]
-    GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.title", "Save"))
-    GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.tip", "Save configuration to AutoInstaller.xml"))
-    GUICtrlSetState($a_idToolBarBtn[$iToolBarBtnCol - 2], $GUI_SHOW)
-
-    ; Button Index 7: [Cancel]
-    GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.title", "Cancel"))
-    GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
-    GUICtrlSetState($a_idToolBarBtn[$iToolBarBtnCol - 1], $GUI_SHOW)    
+    appToolBarSet(0, i18nGet("reset.btn.title", "Reset"), i18nGet("reset.btn.tip", "Reset all values in this view to defaults"))
+    appToolBarSet(1, i18nGet("import.btn.title", "Import"), i18nGet("import.btn.tip", "Import autounattend.xml configuration"))
+    appToolBarSet(2, i18nGet("export.btn.title", "Export"), i18nGet("export.btn.tip", "Export configuration to autounattend.xml"))
+    appToolBarSet(3, i18nGet("open.btn.title", "Open"), i18nGet("open.btn.tip", "Save and open XML configuration in text editor"))
+    appToolBarSet($iToolBarBtnCol - 2, i18nGet("save.btn.title", "Save"), i18nGet("save.btn.tip", "Save configuration to AutoInstaller.xml"))
+    appToolBarSet($iToolBarBtnCol - 1, i18nGet("cancel.btn.title", "Cancel"), i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
 EndFunc
 
 Func viewUnattendApplyTheme()
@@ -1190,6 +1160,7 @@ Func viewUnattendApplyTheme()
 EndFunc
 
 Func viewUnattendHandleEvent($idMsg)
+    Local $iState, $bAllChecked
     Switch $idMsg
         ; Partition Management Slider Logic
         Case $idViewUnattendPartitionManManualLbl
@@ -1227,7 +1198,7 @@ Func viewUnattendHandleEvent($idMsg)
 
         ; Bypass Hardware Checks "Select All" Logic
         Case $idViewUnattendBypassAllCkbx
-            Local $iState = (GUICtrlRead($idViewUnattendBypassAllCkbx) = $GUI_CHECKED) ? $GUI_CHECKED : $GUI_UNCHECKED
+            $iState = (GUICtrlRead($idViewUnattendBypassAllCkbx) = $GUI_CHECKED) ? $GUI_CHECKED : $GUI_UNCHECKED
             GUICtrlSetState($idViewUnattendBypassTPMCkbx, $iState)
             GUICtrlSetState($idViewUnattendBypassRAMCkbx, $iState)
             GUICtrlSetState($idViewUnattendBypassSBCkbx, $iState)
@@ -1237,7 +1208,7 @@ Func viewUnattendHandleEvent($idMsg)
 
         Case $idViewUnattendBypassTPMCkbx, $idViewUnattendBypassRAMCkbx, $idViewUnattendBypassSBCkbx, _
              $idViewUnattendBypassCPUCkbx, $idViewUnattendBypassStorageCkbx, $idViewUnattendBypassDiskCkbx
-            Local $bAllChecked = (GUICtrlRead($idViewUnattendBypassTPMCkbx) = $GUI_CHECKED) And _
+            $bAllChecked = (GUICtrlRead($idViewUnattendBypassTPMCkbx) = $GUI_CHECKED) And _
                                  (GUICtrlRead($idViewUnattendBypassRAMCkbx) = $GUI_CHECKED) And _
                                  (GUICtrlRead($idViewUnattendBypassSBCkbx) = $GUI_CHECKED) And _
                                  (GUICtrlRead($idViewUnattendBypassCPUCkbx) = $GUI_CHECKED) And _
@@ -1247,7 +1218,7 @@ Func viewUnattendHandleEvent($idMsg)
 
         ; OOBE Settings "Select All" Logic
         Case $idViewUnattendOOBEAllCkbx
-            Local $iState = (GUICtrlRead($idViewUnattendOOBEAllCkbx) = $GUI_CHECKED) ? $GUI_CHECKED : $GUI_UNCHECKED
+            $iState = (GUICtrlRead($idViewUnattendOOBEAllCkbx) = $GUI_CHECKED) ? $GUI_CHECKED : $GUI_UNCHECKED
             GUICtrlSetState($idViewUnattendOOBEEULACkbx, $iState)
             GUICtrlSetState($idViewUnattendOOBELocalAccCkbx, $iState)
             GUICtrlSetState($idViewUnattendOOBEOnlAccCkbx, $iState)
@@ -1256,7 +1227,7 @@ Func viewUnattendHandleEvent($idMsg)
 
         Case $idViewUnattendOOBEEULACkbx, $idViewUnattendOOBELocalAccCkbx, $idViewUnattendOOBEOnlAccCkbx, _
              $idViewUnattendOOBEWirelessCkbx, $idViewUnattendOOBEBitLockerCkbx
-            Local $bAllChecked = (GUICtrlRead($idViewUnattendOOBEEULACkbx) = $GUI_CHECKED) And _
+            $bAllChecked = (GUICtrlRead($idViewUnattendOOBEEULACkbx) = $GUI_CHECKED) And _
                                  (GUICtrlRead($idViewUnattendOOBELocalAccCkbx) = $GUI_CHECKED) And _
                                  (GUICtrlRead($idViewUnattendOOBEOnlAccCkbx) = $GUI_CHECKED) And _
                                  (GUICtrlRead($idViewUnattendOOBEWirelessCkbx) = $GUI_CHECKED) And _
@@ -1346,7 +1317,7 @@ Func viewUnattendHandleEvent($idMsg)
         ; Toolbar Button Actions
         Case $a_idToolBarBtn[0]
             ; [Reset] - Reset all fields to default template values from sample.xml
-            viewUnattendLoadValues(xmlGetSamplePath())
+            viewUnattendLoadValues($rUnattendSampleXml)
             appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("status.unattend.reset", "Reset all fields to default values"))
 
         Case $a_idToolBarBtn[1]
@@ -1376,8 +1347,8 @@ Func viewUnattendHandleEvent($idMsg)
 
         Case $a_idToolBarBtn[3]
             ; [Open] - Save current options and open XML in text editor
-            If viewUnattendSaveValues(xmlGetAutoPath()) Then
-                ShellExecute(xmlGetAutoPath())
+            If viewUnattendSaveTemplates() Then
+                ShellExecute($rUnattendAutoXml)
                 appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("status.unattend.opened", "Saved and opened XML configuration in editor"))
             Else
                 appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("status.error", "Error"))
@@ -1385,7 +1356,7 @@ Func viewUnattendHandleEvent($idMsg)
 
         Case $a_idToolBarBtn[$iToolBarBtnCol - 2]
             ; [Save] - Write current form values to AutoInstaller.xml
-            If viewUnattendSaveValues(xmlGetAutoPath()) Then
+            If viewUnattendSaveTemplates() Then
                 appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("status.saved", "Saved"))
             Else
                 appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("status.error", "Error"))
@@ -1393,69 +1364,8 @@ Func viewUnattendHandleEvent($idMsg)
 
         Case $a_idToolBarBtn[$iToolBarBtnCol - 1]
             ; [Cancel] - Discard changes & restore saved AutoInstaller.xml values
-            viewUnattendLoadValues(xmlGetAutoPath())
+            viewUnattendLoadValues($rUnattendAutoXml)
             appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("status.ready", "Ready"))
-    EndSwitch
-EndFunc
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Bloatware Helpers
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-Func _UnattendGetBloatwareDesc($sPkg, $sDefault)
-    Switch $sPkg
-        Case "Microsoft.Copilot"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.Copilot", "Windows Copilot AI assistant integration")
-        Case "Clipchamp.Clipchamp"
-            Return i18nGet("unattend.bloatware.desc.Clipchamp.Clipchamp", "Clipchamp video editor application")
-        Case "Microsoft.BingSearch"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.BingSearch", "Bing web search integration in Windows")
-        Case "Microsoft.BingNews"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.BingNews", "Microsoft Bing News widget and application")
-        Case "MicrosoftTeams"
-            Return i18nGet("unattend.bloatware.desc.MicrosoftTeams", "Microsoft Teams personal / work client")
-        Case "MSTeams"
-            Return i18nGet("unattend.bloatware.desc.MSTeams", "Microsoft Teams alternate package")
-        Case "Microsoft.OutlookForWindows"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.OutlookForWindows", "New web-based Outlook email client")
-        Case "Microsoft.MicrosoftSolitaireCollection"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.MicrosoftSolitaireCollection", "Microsoft Solitaire collection games")
-        Case "Microsoft.Microsoft3DViewer"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.Microsoft3DViewer", "3D Model Viewer utility")
-        Case "Microsoft.SkypeApp"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.SkypeApp", "Skype instant messaging and calling app")
-        Case "Microsoft.People"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.People", "Windows People address book app")
-        Case "Microsoft.Todos"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.Todos", "Microsoft To Do task manager")
-        Case "Microsoft.Wallet"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.Wallet", "Microsoft Wallet payment autofill")
-        Case "Microsoft.WindowsMaps"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.WindowsMaps", "Windows Maps application")
-        Case "Microsoft.Getstarted"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.Getstarted", "Tips and Get Started application")
-        Case "Microsoft.GetHelp"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.GetHelp", "Get Help diagnostic assistance app")
-        Case "Microsoft.WindowsFeedbackHub"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.WindowsFeedbackHub", "Windows Feedback Hub telemetry app")
-        Case "Microsoft.Office.OneNote"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.Office.OneNote", "OneNote for Windows application")
-        Case "Microsoft.MicrosoftOfficeHub"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.MicrosoftOfficeHub", "Microsoft 365 / Office Hub portal")
-        Case "Microsoft.MixedReality.Portal"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.MixedReality.Portal", "Windows Mixed Reality portal app")
-        Case "MicrosoftCorporationII.QuickAssist"
-            Return i18nGet("unattend.bloatware.desc.MicrosoftCorporationII.QuickAssist", "Remote assistance support client")
-        Case "MicrosoftCorporationII.MicrosoftFamily"
-            Return i18nGet("unattend.bloatware.desc.MicrosoftCorporationII.MicrosoftFamily", "Microsoft Family Safety monitor")
-        Case "Microsoft.MicrosoftStickyNotes"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.MicrosoftStickyNotes", "Sticky Notes desktop application")
-        Case "Microsoft.549981C3F5F10"
-            Return i18nGet("unattend.bloatware.desc.Microsoft.549981C3F5F10", "Cortana voice assistant component")
-        Case "App.Support.QuickAssist"
-            Return i18nGet("unattend.bloatware.desc.App.Support.QuickAssist", "Quick Assist capability component")
-        Case Else
-            Return $sDefault
     EndSwitch
 EndFunc
 
@@ -1581,50 +1491,147 @@ Func _UnattendComboSetSelection($idCombo, $sValue, $sFullOptions = "")
 EndFunc
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Table Helpers (shared by the Partition and Accounts tables)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+; Edit-row descriptors: control IDs and combo option lists of columns 1.. of each table (column 0 is the row ID)
+Global $g_aUnattendPartEdit[5], $g_aUnattendPartOpts[5]
+Global $g_aUnattendAccEdit[4], $g_aUnattendAccOpts[4]
+
+Func _UnattendInitTableEdits()
+    Local $aPartEdit[5] = [$idViewUnattendPartTypeCmb, $idViewUnattendPartLabelInput, $idViewUnattendPartSizeInput, $idViewUnattendPartLetterInput, $idViewUnattendPartFormatCmb]
+    Local $aPartOpts[5] = [$g_sViewUnattendPartTypes, "", "", "", $g_sViewUnattendPartFormats]
+    Local $aAccEdit[4] = [$idViewUnattendAccTypeCmb, $idViewUnattendAccNameInput, $idViewUnattendAccDispNameInput, $idViewUnattendAccPassInput]
+    Local $aAccOpts[4] = [$g_sViewUnattendAccTypes, "", "", ""]
+    $g_aUnattendPartEdit = $aPartEdit
+    $g_aUnattendPartOpts = $aPartOpts
+    $g_aUnattendAccEdit = $aAccEdit
+    $g_aUnattendAccOpts = $aAccOpts
+EndFunc
+
+Func _UnattendTblSelectedIdx($idList)
+    Local $sSel = _GUICtrlListView_GetSelectedIndices($idList)
+    If $sSel = "" Then Return -1
+    Return Number($sSel)
+EndFunc
+
+; Copy a table row into the edit controls (the selected row when $iIdx < 0)
+Func _UnattendTblLoadRow($idList, $aEdit, $aOpts, $iIdx = -1)
+    If $iIdx < 0 Then $iIdx = _UnattendTblSelectedIdx($idList)
+    If $iIdx < 0 Or $iIdx >= _GUICtrlListView_GetItemCount($idList) Then Return
+
+    For $c = 0 To UBound($aEdit) - 1
+        Local $sVal = _GUICtrlListView_GetItemText($idList, $iIdx, $c + 1)
+        If $aOpts[$c] <> "" Then
+            _UnattendComboSetSelection($aEdit[$c], $sVal, $aOpts[$c])
+        Else
+            GUICtrlSetData($aEdit[$c], $sVal)
+        EndIf
+    Next
+EndFunc
+
+Func _UnattendTblClearEdits($aEdit, $aOpts)
+    For $c = 0 To UBound($aEdit) - 1
+        If $aOpts[$c] <> "" Then
+            _UnattendComboSetSelection($aEdit[$c], "", $aOpts[$c])
+        Else
+            GUICtrlSetData($aEdit[$c], "")
+        EndIf
+    Next
+EndFunc
+
+; Write the edit controls into the selected row; False when no row is selected
+Func _UnattendTblSaveRow($idList, $aEdit)
+    Local $iIdx = _UnattendTblSelectedIdx($idList)
+    If $iIdx < 0 Then Return False
+    For $c = 0 To UBound($aEdit) - 1
+        _GUICtrlListView_SetItemText($idList, $iIdx, GUICtrlRead($aEdit[$c]), $c + 1)
+    Next
+    Return True
+EndFunc
+
+; Delete the selected row, re-number the IDs and select a neighbour; False when no row is selected
+Func _UnattendTblDeleteRow($idList, $aEdit, $aOpts)
+    Local $iIdx = _UnattendTblSelectedIdx($idList)
+    If $iIdx < 0 Then Return False
+    _GUICtrlListView_DeleteItem($idList, $iIdx)
+
+    Local $iCount = _GUICtrlListView_GetItemCount($idList)
+    For $i = 0 To $iCount - 1
+        _GUICtrlListView_SetItemText($idList, $i, String($i + 1), 0)
+    Next
+
+    If $iCount > 0 Then
+        _GUICtrlListView_SetItemSelected($idList, ($iIdx < $iCount) ? $iIdx : ($iCount - 1), True, True)
+        _UnattendTblLoadRow($idList, $aEdit, $aOpts)
+    Else
+        _UnattendTblClearEdits($aEdit, $aOpts)
+    EndIf
+    Return True
+EndFunc
+
+; Append a row and select it; False when the table already holds $iMax rows
+Func _UnattendTblAddRow($idList, $sRow, $aEdit, $aOpts, $iMax = 8)
+    Local $iCount = _GUICtrlListView_GetItemCount($idList)
+    If $iCount >= $iMax Then Return False
+    GUICtrlCreateListViewItem($sRow, $idList)
+    _GUICtrlListView_SetItemSelected($idList, $iCount, True, True)
+    _UnattendTblLoadRow($idList, $aEdit, $aOpts)
+    Return True
+EndFunc
+
+; Keep a "row number" input within 1..row count; $iDefault is the preferred reset value
+Func _UnattendTblValidateIndex($idList, $idInput, $idUpDown, $iDefault)
+    Local $iCount = _GUICtrlListView_GetItemCount($idList)
+    If $iCount < 1 Then Return
+    Local $sVal = GUICtrlRead($idInput)
+    Local $iVal = Number($sVal)
+    If $sVal = "" Or $iVal < 1 Then
+        GUICtrlSetData($idInput, String(($iCount >= $iDefault) ? $iDefault : $iCount))
+    ElseIf $iVal > $iCount Then
+        GUICtrlSetData($idInput, String($iCount))
+    EndIf
+    GUICtrlSetLimit($idUpDown, $iCount, 1)
+EndFunc
+
+Func _UnattendTblSyncLimit($idList, $idUpDown)
+    Local $iCount = _GUICtrlListView_GetItemCount($idList)
+    If $iCount < 1 Then $iCount = 1
+    GUICtrlSetLimit($idUpDown, $iCount, 1)
+EndFunc
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Partition Table Helpers
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Func _UnattendPartOnSelect($iIdx = -1)
-    If $iIdx < 0 Then
-        Local $sSel = _GUICtrlListView_GetSelectedIndices($idViewUnattendPartitionTblList)
-        If $sSel = "" Then Return
-        $iIdx = Number($sSel)
-    EndIf
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendPartitionTblList)
-    If $iIdx < 0 Or $iIdx >= $iCount Then Return
-
-    Local $sType = _GUICtrlListView_GetItemText($idViewUnattendPartitionTblList, $iIdx, 1)
-    Local $sLabel = _GUICtrlListView_GetItemText($idViewUnattendPartitionTblList, $iIdx, 2)
-    Local $sSize = _GUICtrlListView_GetItemText($idViewUnattendPartitionTblList, $iIdx, 3)
-    Local $sLetter = _GUICtrlListView_GetItemText($idViewUnattendPartitionTblList, $iIdx, 4)
-    Local $sFormat = _GUICtrlListView_GetItemText($idViewUnattendPartitionTblList, $iIdx, 5)
-
-    _UnattendComboSetSelection($idViewUnattendPartTypeCmb, $sType, $g_sViewUnattendPartTypes)
-    GUICtrlSetData($idViewUnattendPartLabelInput, $sLabel)
-    GUICtrlSetData($idViewUnattendPartSizeInput, $sSize)
-    GUICtrlSetData($idViewUnattendPartLetterInput, $sLetter)
-    _UnattendComboSetSelection($idViewUnattendPartFormatCmb, $sFormat, $g_sViewUnattendPartFormats)
+    _UnattendTblLoadRow($idViewUnattendPartitionTblList, $g_aUnattendPartEdit, $g_aUnattendPartOpts, $iIdx)
 EndFunc
 
 Func _UnattendSyncPartUpDownLimits()
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendPartitionTblList)
-    If $iCount < 1 Then $iCount = 1
-    GUICtrlSetLimit($idViewUnattendPartitionOSPartIDUpDown, $iCount, 1)
+    _UnattendTblSyncLimit($idViewUnattendPartitionTblList, $idViewUnattendPartitionOSPartIDUpDown)
+EndFunc
+
+Func _UnattendValidateOSPartID()
+    _UnattendTblValidateIndex($idViewUnattendPartitionTblList, $idViewUnattendPartitionOSPartIDInput, $idViewUnattendPartitionOSPartIDUpDown, 3)
+EndFunc
+
+; Default layout: the Windows partition takes all the space left, so the install fits any disk size
+Func _UnattendPartFillDefaults($bIsGPT)
+    If $bIsGPT Then
+        GUICtrlCreateListViewItem("1|EFI|System|512||FAT32", $idViewUnattendPartitionTblList)
+        GUICtrlCreateListViewItem("2|MSR||16||", $idViewUnattendPartitionTblList)
+        GUICtrlCreateListViewItem("3|Primary|Windows||C|NTFS", $idViewUnattendPartitionTblList)
+    Else
+        GUICtrlCreateListViewItem("1|Primary|System|500||NTFS", $idViewUnattendPartitionTblList)
+        GUICtrlCreateListViewItem("2|Primary|Windows||C|NTFS", $idViewUnattendPartitionTblList)
+    EndIf
 EndFunc
 
 Func _UnattendPartReset()
     _GUICtrlListView_DeleteAllItems(GUICtrlGetHandle($idViewUnattendPartitionTblList))
     Local $bIsGPT = (GUICtrlRead($idViewUnattendPartitionTypeRdoC1) = $GUI_CHECKED)
-    If $bIsGPT Then
-        GUICtrlCreateListViewItem("1|EFI|System|512||FAT32", $idViewUnattendPartitionTblList)
-        GUICtrlCreateListViewItem("2|MSR||16||", $idViewUnattendPartitionTblList)
-        GUICtrlCreateListViewItem("3|Primary|Windows|102400|C|NTFS", $idViewUnattendPartitionTblList)
-        GUICtrlCreateListViewItem("4|Recovery|Recovery|1024||NTFS", $idViewUnattendPartitionTblList)
-    Else
-        GUICtrlCreateListViewItem("1|Primary|System|500||NTFS", $idViewUnattendPartitionTblList)
-        GUICtrlCreateListViewItem("2|Primary|Windows|102400|C|NTFS", $idViewUnattendPartitionTblList)
-        GUICtrlCreateListViewItem("3|Recovery|Recovery|1024||NTFS", $idViewUnattendPartitionTblList)
-    EndIf
+    _UnattendPartFillDefaults($bIsGPT)
     GUICtrlSetData($idViewUnattendPartTypeCmb, "|" & $g_sViewUnattendPartTypes, "EFI")
     GUICtrlSetData($idViewUnattendPartFormatCmb, "|" & $g_sViewUnattendPartFormats, "FAT32")
     _GUICtrlListView_SetItemSelected($idViewUnattendPartitionTblList, 0, True, True)
@@ -1635,78 +1642,37 @@ Func _UnattendPartReset()
 EndFunc
 
 Func _UnattendPartOnAdd()
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendPartitionTblList)
-    If $iCount >= 8 Then
+    Local $iNextID = _GUICtrlListView_GetItemCount($idViewUnattendPartitionTblList) + 1
+    If Not _UnattendTblAddRow($idViewUnattendPartitionTblList, $iNextID & "|Primary|Data|10240||NTFS", $g_aUnattendPartEdit, $g_aUnattendPartOpts) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.max", "Partition table has reached maximum capacity (8 partitions)"))
         Return
     EndIf
-
-    Local $iNextID = $iCount + 1
-    GUICtrlCreateListViewItem($iNextID & "|Primary|Data|10240||NTFS", $idViewUnattendPartitionTblList)
-    _GUICtrlListView_SetItemSelected($idViewUnattendPartitionTblList, $iCount, True, True)
-    _UnattendPartOnSelect()
     _UnattendValidateOSPartID()
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.added", "Added new partition"))
 EndFunc
 
 Func _UnattendPartOnDelete()
-    Local $sSel = _GUICtrlListView_GetSelectedIndices($idViewUnattendPartitionTblList)
-    If $sSel = "" Then
+    If Not _UnattendTblDeleteRow($idViewUnattendPartitionTblList, $g_aUnattendPartEdit, $g_aUnattendPartOpts) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.select_delete", "Please select a partition row to delete"))
         Return
     EndIf
-    Local $iIdx = Number($sSel)
-    _GUICtrlListView_DeleteItem($idViewUnattendPartitionTblList, $iIdx)
-
-    ; Re-number IDs
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendPartitionTblList)
-    For $i = 0 To $iCount - 1
-        _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $i, String($i + 1), 0)
-    Next
-
-    If $iCount > 0 Then
-        Local $iNewSel = ($iIdx < $iCount) ? $iIdx : ($iCount - 1)
-        _GUICtrlListView_SetItemSelected($idViewUnattendPartitionTblList, $iNewSel, True, True)
-        _UnattendPartOnSelect()
-    Else
-        _UnattendComboSetSelection($idViewUnattendPartTypeCmb, "", $g_sViewUnattendPartTypes)
-        GUICtrlSetData($idViewUnattendPartLabelInput, "")
-        GUICtrlSetData($idViewUnattendPartSizeInput, "")
-        GUICtrlSetData($idViewUnattendPartLetterInput, "")
-        _UnattendComboSetSelection($idViewUnattendPartFormatCmb, "", $g_sViewUnattendPartFormats)
-    EndIf
-
     _UnattendValidateOSPartID()
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.deleted", "Deleted partition"))
 EndFunc
 
 Func _UnattendPartOnClear()
-    _UnattendComboSetSelection($idViewUnattendPartTypeCmb, "", $g_sViewUnattendPartTypes)
-    GUICtrlSetData($idViewUnattendPartLabelInput, "")
-    GUICtrlSetData($idViewUnattendPartSizeInput, "")
-    GUICtrlSetData($idViewUnattendPartLetterInput, "")
-    _UnattendComboSetSelection($idViewUnattendPartFormatCmb, "", $g_sViewUnattendPartFormats)
+    _UnattendTblClearEdits($g_aUnattendPartEdit, $g_aUnattendPartOpts)
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.cleared", "Cleared partition inputs"))
 EndFunc
 
 Func _UnattendPartOnSave()
-    Local $sSel = _GUICtrlListView_GetSelectedIndices($idViewUnattendPartitionTblList)
-    If $sSel = "" Then
+    If Not _UnattendTblSaveRow($idViewUnattendPartitionTblList, $g_aUnattendPartEdit) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.select_save", "Please select a partition row to save"))
         Return
     EndIf
-    Local $iIdx = Number($sSel)
-    Local $sType = GUICtrlRead($idViewUnattendPartTypeCmb)
-    Local $sLabel = GUICtrlRead($idViewUnattendPartLabelInput)
-    Local $sSize = GUICtrlRead($idViewUnattendPartSizeInput)
-    Local $sLetter = StringUpper(StringLeft(GUICtrlRead($idViewUnattendPartLetterInput), 1))
-    Local $sFormat = GUICtrlRead($idViewUnattendPartFormatCmb)
-
-    _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $iIdx, $sType, 1)
-    _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $iIdx, $sLabel, 2)
-    _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $iIdx, $sSize, 3)
-    _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $iIdx, $sLetter, 4)
-    _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $iIdx, $sFormat, 5)
+    ; The drive letter is a single upper-case character
+    Local $iIdx = _UnattendTblSelectedIdx($idViewUnattendPartitionTblList)
+    _GUICtrlListView_SetItemText($idViewUnattendPartitionTblList, $iIdx, StringUpper(StringLeft(GUICtrlRead($idViewUnattendPartLetterInput), 1)), 4)
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.saved", "Saved partition changes"))
 EndFunc
 
@@ -1715,48 +1681,20 @@ Func _UnattendPartOnCancel()
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.partition.reverted", "Reverted partition inputs to selected row"))
 EndFunc
 
-Func _UnattendValidateOSPartID()
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendPartitionTblList)
-    If $iCount < 1 Then Return
-    Local $sVal = GUICtrlRead($idViewUnattendPartitionOSPartIDInput)
-    Local $iVal = Number($sVal)
-    If $sVal = "" Or $iVal < 1 Then
-        Local $iReset = ($iCount >= 3) ? 3 : $iCount
-        GUICtrlSetData($idViewUnattendPartitionOSPartIDInput, String($iReset))
-    ElseIf $iVal > $iCount Then
-        GUICtrlSetData($idViewUnattendPartitionOSPartIDInput, String($iCount))
-    EndIf
-    _UnattendSyncPartUpDownLimits()
-EndFunc
-
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Accounts Table Helpers
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-Func _UnattendSyncAccUpDownLimits()
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList)
-    If $iCount < 1 Then $iCount = 1
-    GUICtrlSetLimit($idViewUnattendLocalAccAutoLogonUpDown, $iCount, 1)
+Func _UnattendAccOnSelect($iIdx = -1)
+    _UnattendTblLoadRow($idViewUnattendLocalAccTblList, $g_aUnattendAccEdit, $g_aUnattendAccOpts, $iIdx)
 EndFunc
 
-Func _UnattendAccOnSelect($iIdx = -1)
-    If $iIdx < 0 Then
-        Local $sSel = _GUICtrlListView_GetSelectedIndices($idViewUnattendLocalAccTblList)
-        If $sSel = "" Then Return
-        $iIdx = Number($sSel)
-    EndIf
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList)
-    If $iIdx < 0 Or $iIdx >= $iCount Then Return
+Func _UnattendSyncAccUpDownLimits()
+    _UnattendTblSyncLimit($idViewUnattendLocalAccTblList, $idViewUnattendLocalAccAutoLogonUpDown)
+EndFunc
 
-    Local $sType = _GUICtrlListView_GetItemText($idViewUnattendLocalAccTblList, $iIdx, 1)
-    Local $sName = _GUICtrlListView_GetItemText($idViewUnattendLocalAccTblList, $iIdx, 2)
-    Local $sDisp = _GUICtrlListView_GetItemText($idViewUnattendLocalAccTblList, $iIdx, 3)
-    Local $sPass = _GUICtrlListView_GetItemText($idViewUnattendLocalAccTblList, $iIdx, 4)
-
-    _UnattendComboSetSelection($idViewUnattendAccTypeCmb, $sType, $g_sViewUnattendAccTypes)
-    GUICtrlSetData($idViewUnattendAccNameInput, $sName)
-    GUICtrlSetData($idViewUnattendAccDispNameInput, $sDisp)
-    GUICtrlSetData($idViewUnattendAccPassInput, $sPass)
+Func _UnattendValidateAutoLogonID()
+    _UnattendTblValidateIndex($idViewUnattendLocalAccTblList, $idViewUnattendLocalAccAutoLogonInput, $idViewUnattendLocalAccAutoLogonUpDown, 1)
 EndFunc
 
 Func _UnattendAccReset()
@@ -1770,74 +1708,34 @@ Func _UnattendAccReset()
 EndFunc
 
 Func _UnattendAccOnAdd()
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList)
-    If $iCount >= 8 Then
+    Local $iNextID = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList) + 1
+    If Not _UnattendTblAddRow($idViewUnattendLocalAccTblList, $iNextID & "|User|User" & $iNextID & "|User " & $iNextID & "|Password123", $g_aUnattendAccEdit, $g_aUnattendAccOpts) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.max", "Accounts table has reached maximum capacity (8 accounts)"))
         Return
     EndIf
-
-    Local $iNextID = $iCount + 1
-    GUICtrlCreateListViewItem($iNextID & "|User|User" & $iNextID & "|User " & $iNextID & "|Password123", $idViewUnattendLocalAccTblList)
-    _GUICtrlListView_SetItemSelected($idViewUnattendLocalAccTblList, $iCount, True, True)
-    _UnattendAccOnSelect()
     _UnattendValidateAutoLogonID()
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.added", "Added new account"))
 EndFunc
 
 Func _UnattendAccOnDelete()
-    Local $sSel = _GUICtrlListView_GetSelectedIndices($idViewUnattendLocalAccTblList)
-    If $sSel = "" Then
+    If Not _UnattendTblDeleteRow($idViewUnattendLocalAccTblList, $g_aUnattendAccEdit, $g_aUnattendAccOpts) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.select_delete", "Please select an account row to delete"))
         Return
     EndIf
-    Local $iIdx = Number($sSel)
-    _GUICtrlListView_DeleteItem($idViewUnattendLocalAccTblList, $iIdx)
-
-    ; Re-number IDs
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList)
-    For $i = 0 To $iCount - 1
-        _GUICtrlListView_SetItemText($idViewUnattendLocalAccTblList, $i, String($i + 1), 0)
-    Next
-
-    If $iCount > 0 Then
-        Local $iNewSel = ($iIdx < $iCount) ? $iIdx : ($iCount - 1)
-        _GUICtrlListView_SetItemSelected($idViewUnattendLocalAccTblList, $iNewSel, True, True)
-        _UnattendAccOnSelect()
-    Else
-        _UnattendComboSetSelection($idViewUnattendAccTypeCmb, "", $g_sViewUnattendAccTypes)
-        GUICtrlSetData($idViewUnattendAccNameInput, "")
-        GUICtrlSetData($idViewUnattendAccDispNameInput, "")
-        GUICtrlSetData($idViewUnattendAccPassInput, "")
-    EndIf
-
     _UnattendValidateAutoLogonID()
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.deleted", "Deleted account"))
 EndFunc
 
 Func _UnattendAccOnClear()
-    _UnattendComboSetSelection($idViewUnattendAccTypeCmb, "", $g_sViewUnattendAccTypes)
-    GUICtrlSetData($idViewUnattendAccNameInput, "")
-    GUICtrlSetData($idViewUnattendAccDispNameInput, "")
-    GUICtrlSetData($idViewUnattendAccPassInput, "")
+    _UnattendTblClearEdits($g_aUnattendAccEdit, $g_aUnattendAccOpts)
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.cleared", "Cleared account inputs"))
 EndFunc
 
 Func _UnattendAccOnSave()
-    Local $sSel = _GUICtrlListView_GetSelectedIndices($idViewUnattendLocalAccTblList)
-    If $sSel = "" Then
+    If Not _UnattendTblSaveRow($idViewUnattendLocalAccTblList, $g_aUnattendAccEdit) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.select_save", "Please select an account row to save"))
         Return
     EndIf
-    Local $iIdx = Number($sSel)
-    Local $sType = GUICtrlRead($idViewUnattendAccTypeCmb)
-    Local $sName = GUICtrlRead($idViewUnattendAccNameInput)
-    Local $sDisp = GUICtrlRead($idViewUnattendAccDispNameInput)
-    Local $sPass = GUICtrlRead($idViewUnattendAccPassInput)
-
-    _GUICtrlListView_SetItemText($idViewUnattendLocalAccTblList, $iIdx, $sType, 1)
-    _GUICtrlListView_SetItemText($idViewUnattendLocalAccTblList, $iIdx, $sName, 2)
-    _GUICtrlListView_SetItemText($idViewUnattendLocalAccTblList, $iIdx, $sDisp, 3)
-    _GUICtrlListView_SetItemText($idViewUnattendLocalAccTblList, $iIdx, $sPass, 4)
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.saved", "Saved account changes"))
 EndFunc
 
@@ -1846,25 +1744,13 @@ Func _UnattendAccOnCancel()
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.reverted", "Reverted account inputs to selected row"))
 EndFunc
 
-Func _UnattendValidateAutoLogonID()
-    Local $iCount = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList)
-    If $iCount < 1 Then Return
-    Local $sVal = GUICtrlRead($idViewUnattendLocalAccAutoLogonInput)
-    Local $iVal = Number($sVal)
-    If $sVal = "" Or $iVal < 1 Then
-        GUICtrlSetData($idViewUnattendLocalAccAutoLogonInput, "1")
-    ElseIf $iVal > $iCount Then
-        GUICtrlSetData($idViewUnattendLocalAccAutoLogonInput, String($iCount))
-    EndIf
-    _UnattendSyncAccUpDownLimits()
-EndFunc
-
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Window Messages Handler
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Func unattendOnWM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
     #forceref $hWnd, $iMsg, $lParam
+    Local $sCurrent
     Local $iCode = BitShift($wParam, 16)
     Local $iCtrlID = BitAND($wParam, 0xFFFF)
 
@@ -1873,7 +1759,7 @@ Func unattendOnWM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
             Case 0x0300 ; EN_CHANGE
                 If $iCtrlID = $idViewUnattendProductKeyInput And Not $g_bKeyFormatting Then
                     $g_bKeyFormatting = True
-                    Local $sCurrent = GUICtrlRead($idViewUnattendProductKeyInput)
+                    $sCurrent = GUICtrlRead($idViewUnattendProductKeyInput)
                     Local $sNew = _UnattendFormatProductKey($sCurrent, $g_sPrevProductKey)
                     If Not ($sCurrent == $sNew) Then
                         Local $aSel = _GUICtrlEdit_GetSel($idViewUnattendProductKeyInput)
@@ -1887,7 +1773,7 @@ Func unattendOnWM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
                     $g_bKeyFormatting = False
                 ElseIf $iCtrlID = $idViewUnattendPartLetterInput And Not $g_bKeyFormatting Then
                     $g_bKeyFormatting = True
-                    Local $sCurrent = GUICtrlRead($idViewUnattendPartLetterInput)
+                    $sCurrent = GUICtrlRead($idViewUnattendPartLetterInput)
                     Local $sUpper = StringUpper(StringLeft(StringRegExpReplace($sCurrent, "[^a-zA-Z]", ""), 1))
                     If Not ($sCurrent == $sUpper) Then
                         GUICtrlSetData($idViewUnattendPartLetterInput, $sUpper)
@@ -1911,40 +1797,30 @@ EndFunc
 
 Func unattendOnWM_NOTIFY($hWnd, $iMsg, $wParam, $lParam)
     #forceref $hWnd, $iMsg, $wParam
+    Local $tNMLV, $tNMItem, $iNewState, $iOldState, $iItem
     If $g_hCurrentView = $hViewUnattend Then
         Local $tNMHDR = DllStructCreate($tagNMHDR, $lParam)
         Local $hWndFrom = HWnd(DllStructGetData($tNMHDR, "hWndFrom"))
         Local $iCode = DllStructGetData($tNMHDR, "Code")
 
-        If $hWndFrom = $hViewUnattendPartitionTblList Then
+        Local $bPart = ($hWndFrom = $hViewUnattendPartitionTblList)
+        If $bPart Or $hWndFrom = $hViewUnattendLocalAccTblList Then
             Switch $iCode
                 Case $LVN_ITEMCHANGED
-                    Local $tNMLV = DllStructCreate($tagNMLISTVIEW, $lParam)
-                    Local $iNewState = DllStructGetData($tNMLV, "NewState")
-                    Local $iOldState = DllStructGetData($tNMLV, "OldState")
+                    $tNMLV = DllStructCreate($tagNMLISTVIEW, $lParam)
+                    $iNewState = DllStructGetData($tNMLV, "NewState")
+                    $iOldState = DllStructGetData($tNMLV, "OldState")
                     If BitAND($iNewState, $LVIS_SELECTED) <> 0 And BitAND($iOldState, $LVIS_SELECTED) = 0 Then
-                        _UnattendPartOnSelect(DllStructGetData($tNMLV, "Item"))
+                        $iItem = DllStructGetData($tNMLV, "Item")
+                        If $bPart Then _UnattendPartOnSelect($iItem)
+                        If Not $bPart Then _UnattendAccOnSelect($iItem)
                     EndIf
 
                 Case $NM_CLICK
-                    Local $tNMItem = DllStructCreate($tagNMITEMACTIVATE, $lParam)
-                    Local $iItem = DllStructGetData($tNMItem, "Index")
-                    If $iItem >= 0 Then _UnattendPartOnSelect($iItem)
-            EndSwitch
-        ElseIf $hWndFrom = $hViewUnattendLocalAccTblList Then
-            Switch $iCode
-                Case $LVN_ITEMCHANGED
-                    Local $tNMLV = DllStructCreate($tagNMLISTVIEW, $lParam)
-                    Local $iNewState = DllStructGetData($tNMLV, "NewState")
-                    Local $iOldState = DllStructGetData($tNMLV, "OldState")
-                    If BitAND($iNewState, $LVIS_SELECTED) <> 0 And BitAND($iOldState, $LVIS_SELECTED) = 0 Then
-                        _UnattendAccOnSelect(DllStructGetData($tNMLV, "Item"))
-                    EndIf
-
-                Case $NM_CLICK
-                    Local $tNMItem = DllStructCreate($tagNMITEMACTIVATE, $lParam)
-                    Local $iItem = DllStructGetData($tNMItem, "Index")
-                    If $iItem >= 0 Then _UnattendAccOnSelect($iItem)
+                    $tNMItem = DllStructCreate($tagNMITEMACTIVATE, $lParam)
+                    $iItem = DllStructGetData($tNMItem, "Index")
+                    If $iItem >= 0 And $bPart Then _UnattendPartOnSelect($iItem)
+                    If $iItem >= 0 And Not $bPart Then _UnattendAccOnSelect($iItem)
             EndSwitch
         EndIf
     EndIf

@@ -13,20 +13,11 @@
 ; Libraries
 #include <GUIConstantsEx.au3>
 #include <WindowsConstants.au3>
-#include <MsgBoxConstants.au3>
-
-; Controls
-#include "../controls/button.au3"
 
 ; Modules
 #include "../modules/i18n.au3"
 #include "../modules/theme.au3"
-#include "../modules/config.au3"
 #include "../modules/scroll.au3"
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Const
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Views/Help
@@ -34,23 +25,31 @@
 
 Global $hViewHelp = 0
 Global $idViewHelpTitle = 0
+Global $hViewHelpGroup = 0
+Global $idViewHelpStepsLbl = 0
 
 Func viewHelpCreate($hViewport, $iW, $iH)
     #forceref $iW, $iH
     Local $iContentW = scrollGetContentWidth($iP)
-    Local $iContentH = $iH
-    If $iContentH < 360 Then $iContentH = 360
+    Local $iGroupH = $iLblH * 22 + $iP * 3
+    Local $iCanvasH = $iH
+    If $iCanvasH < $iLblH * 2 + $iP * 3 + $iGroupH Then $iCanvasH = $iLblH * 2 + $iP * 3 + $iGroupH
 
-    $hViewHelp = scrollCreateCanvas($hViewport, $iContentH)
+    $hViewHelp = scrollCreateCanvas($hViewport, $iCanvasH)
     GUISwitch($hViewHelp)
 
     Local $iX = $iP
     Local $iY = $iP
-    Local $iCtrlW = $iContentW
-    Local $iCtrlH = $iLblH * 2
-    $idViewHelpTitle = GUICtrlCreateLabel("", $iX, $iY, $iCtrlW, $iCtrlH)
+    $idViewHelpTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
     GUICtrlSetFont(-1, $iHeader, 800)
-    
+
+    $iY += $iLblH * 2 + $iP
+    $hViewHelpGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $idViewHelpStepsLbl = GUICtrlCreateLabel("", $iP * 3, $iY + $iP * 3, $iContentW - $iP * 6, $iLblH * 22)
+    GUICtrlCreateGroup("", -99, -99, -99, -99)
+
+    scrollSetContentHeight($hViewHelp, $iY + $iGroupH + $iP * 2)
+
     viewHelpApplyLang()
     viewHelpApplyTheme()
     Return $hViewHelp
@@ -58,19 +57,30 @@ EndFunc
 
 Func viewHelpApplyLang()
     GUICtrlSetData($idViewHelpTitle, i18nGet("help.title", "Help"))
+    GUICtrlSetData($hViewHelpGroup, i18nGet("help.group.title", "From an empty USB drive to a finished PC"))
+    GUICtrlSetData($idViewHelpStepsLbl, _
+        i18nGet("help.step1", "1. Unattend: choose edition, language, disks, accounts and what to remove, then Save.") & @CRLF & @CRLF & _
+        i18nGet("help.step2", "2. Apps: tick the applications, Download their setup files, then Save.") & @CRLF & @CRLF & _
+        i18nGet("help.step3", "3. Configure and Drivers: adjust the Windows settings and drivers, then Save.") & @CRLF & @CRLF & _
+        i18nGet("help.step4", "4. Install Ventoy on the USB drive (Ventoy2Disk.exe) and copy a Windows 11 ISO to \Windows\Windows11\w11.iso on it.") & @CRLF & @CRLF & _
+        i18nGet("help.step5", "5. Extract: pick the USB drive and press Copy to USB. Try Dry run first to see what is copied.") & @CRLF & @CRLF & _
+        i18nGet("help.step6", "6. Boot the target PC from the USB drive, choose Windows 11 in the Ventoy menu and press Enter. Windows installs by itself, even on a PC without TPM.") & @CRLF & @CRLF & _
+        i18nGet("help.step7", "7. After the first logon a console window installs the applications, configures Windows and installs drivers. The report is saved as C:\AutoInstaller\report.md."))
 EndFunc
 
 Func viewHelpToolBar()
-    
+
 EndFunc
 
 Func viewHelpApplyTheme()
     GUISetBkColor(themeColor("main.view.bg"), $hViewHelp)
-    
+
     GUICtrlSetColor($idViewHelpTitle, themeColor("text.primary"))
     GUICtrlSetBkColor($idViewHelpTitle, themeColor("main.view.bg"))
+    GUICtrlSetColor($idViewHelpStepsLbl, themeColor("text.secondary"))
+    GUICtrlSetBkColor($idViewHelpStepsLbl, themeColor("main.view.bg"))
 EndFunc
 
 Func viewHelpHandleEvent($idMsg)
-
+    #forceref $idMsg
 EndFunc

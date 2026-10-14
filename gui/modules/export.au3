@@ -15,14 +15,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; Export configuration from Scripting.Dictionary to an autounattend.xml file
-Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
+Func unattendExportToFile($sFilePath, $oData)
     If Not IsObj($oData) Then Return False
 
-    If $sBaseSampleFile = "" Then $sBaseSampleFile = xmlGetSamplePath()
-    xmlEnsureFile("", $sBaseSampleFile)
     Local $oDoc = xmlCreateDoc()
     If Not IsObj($oDoc) Then Return False
-    If Not $oDoc.load($sBaseSampleFile) Then Return False
+    If Not $oDoc.load($rUnattendSampleXml) Then Return False
 
     ; 1. Windows Customization
     Local $sArch = $oData.Exists("Architecture") ? $oData.Item("Architecture") : "amd64"
@@ -35,15 +33,15 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
     EndIf
 
     If $oData.Exists("Edition") Then
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallFrom/u:MetaData[u:Key='/IMAGE/NAME']/u:Value", $oData.Item("Edition"))
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallFrom/u:MetaData[u:Key='/IMAGE/NAME']/u:Value", $oData.Item("Edition"))
     EndIf
 
     If $oData.Exists("ProductKey") Then
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:UserData/u:ProductKey/u:Key", $oData.Item("ProductKey"))
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:UserData/u:ProductKey/u:Key", $oData.Item("ProductKey"))
     EndIf
 
     If $oData.Exists("ComputerName") Then
-        _xmlSetText($oDoc, "//u:settings[@pass='specialize']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:ComputerName", $oData.Item("ComputerName"))
+        _xmlSetText($oDoc, $XP_SPEC_SHELL & "/u:ComputerName", $oData.Item("ComputerName"))
     EndIf
 
     ; 2. Regional & Locales
@@ -75,40 +73,40 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
     Local $sTZTag = dataLookup("timezones.csv", $sTZ, 0, 1)
     If $sTZTag = "" Then $sTZTag = $sTZ
 
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:InputLocale", $sFullInputLocale)
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:SystemLocale", $sSysTag)
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:UILanguage", $sUITag)
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:UserLocale", $sUsrTag)
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:SetupUILanguage/u:UILanguage", $sUITag)
+    _xmlSetText($oDoc, $XP_PE_INTL & "/u:InputLocale", $sFullInputLocale)
+    _xmlSetText($oDoc, $XP_PE_INTL & "/u:SystemLocale", $sSysTag)
+    _xmlSetText($oDoc, $XP_PE_INTL & "/u:UILanguage", $sUITag)
+    _xmlSetText($oDoc, $XP_PE_INTL & "/u:UserLocale", $sUsrTag)
+    _xmlSetText($oDoc, $XP_PE_INTL & "/u:SetupUILanguage/u:UILanguage", $sUITag)
 
-    _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-International-Core']/u:InputLocale", $sFullInputLocale)
-    _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-International-Core']/u:SystemLocale", $sSysTag)
-    _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-International-Core']/u:UILanguage", $sUITag)
-    _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-International-Core']/u:UserLocale", $sUsrTag)
-    _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:TimeZone", $sTZTag)
+    _xmlSetText($oDoc, $XP_OOBE_INTL & "/u:InputLocale", $sFullInputLocale)
+    _xmlSetText($oDoc, $XP_OOBE_INTL & "/u:SystemLocale", $sSysTag)
+    _xmlSetText($oDoc, $XP_OOBE_INTL & "/u:UILanguage", $sUITag)
+    _xmlSetText($oDoc, $XP_OOBE_INTL & "/u:UserLocale", $sUsrTag)
+    _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:TimeZone", $sTZTag)
 
     ; 3. Disk Partitions Management
     Local $sDiskID = $oData.Exists("DiskID") ? $oData.Item("DiskID") : "$$VT_WINDOWS_DISK_1ST_NONVTOY$$"
     Local $sOSPartID = $oData.Exists("OSPartitionID") ? $oData.Item("OSPartitionID") : "3"
     Local $iPartAuto = $oData.Exists("PartitionAutomation") ? Number($oData.Item("PartitionAutomation")) : 2
 
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:DiskID", $sDiskID)
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallTo/u:DiskID", $sDiskID)
-    _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallTo/u:PartitionID", $sOSPartID)
+    _xmlSetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:DiskID", $sDiskID)
+    _xmlSetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallTo/u:DiskID", $sDiskID)
+    _xmlSetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallTo/u:PartitionID", $sOSPartID)
 
     If $iPartAuto = 2 Then
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:WillWipeDisk", "true")
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:WillShowUI", "OnError")
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallTo/u:WillShowUI", "Never")
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:WillWipeDisk", "true")
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:WillShowUI", "OnError")
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallTo/u:WillShowUI", "Never")
     Else
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:WillWipeDisk", "false")
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:WillShowUI", "Always")
-        _xmlSetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallTo/u:WillShowUI", "Always")
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:WillWipeDisk", "false")
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:WillShowUI", "Always")
+        _xmlSetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallTo/u:WillShowUI", "Always")
     EndIf
 
     ; Rebuild CreatePartitions and ModifyPartitions
-    Local $oCreatePartitions = $oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:CreatePartitions")
-    Local $oModifyPartitions = $oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:ModifyPartitions")
+    Local $oCreatePartitions = $oDoc.selectSingleNode($XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:CreatePartitions")
+    Local $oModifyPartitions = $oDoc.selectSingleNode($XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:ModifyPartitions")
 
     If IsObj($oCreatePartitions) And IsObj($oModifyPartitions) Then
         While $oCreatePartitions.hasChildNodes()
@@ -151,33 +149,30 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
         Next
     EndIf
 
+    ; Manual: Windows Setup asks for the disk itself, so no disk configuration is written
+    If $iPartAuto = 0 Then
+        _xmlRemoveNode($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration")
+        _xmlRemoveNode($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallTo")
+    EndIf
+
     ; 4. Bypass Hardware Checks
-    Local $oRunSync = $oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous")
+    Local $oRunSync = $oDoc.selectSingleNode($XP_PE_SETUP & "/u:RunSynchronous")
     If IsObj($oRunSync) Then
         While $oRunSync.hasChildNodes()
             $oRunSync.removeChild($oRunSync.firstChild)
         WEnd
 
-        Local $aBypasses[6][2] = [ _
-            ["BypassTPMCheck", "BypassTPMCheck"], _
-            ["BypassRAMCheck", "BypassRAMCheck"], _
-            ["BypassSecureBootCheck", "BypassSecureBootCheck"], _
-            ["BypassCPUCheck", "BypassCPUCheck"], _
-            ["BypassStorageCheck", "BypassStorageCheck"], _
-            ["BypassDiskCheck", "BypassDiskCheck"] _
-        ]
         Local $iOrder = 1
-        For $i = 0 To UBound($aBypasses, 1) - 1
-            Local $sKey = $aBypasses[$i][0]
+        For $sKey In $g_aBypassKeys
             If $oData.Exists($sKey) And Number($oData.Item($sKey)) = 1 Then
                 $oRunSync.appendChild($oDoc.createTextNode(@CRLF & @TAB & @TAB & @TAB & @TAB))
                 Local $oCmd = _xmlCreateElement($oDoc, "RunSynchronousCommand", "", "add")
                 $oCmd.appendChild($oDoc.createTextNode(@CRLF & @TAB & @TAB & @TAB & @TAB & @TAB))
                 $oCmd.appendChild(_xmlCreateElement($oDoc, "Order", String($iOrder)))
                 $oCmd.appendChild($oDoc.createTextNode(@CRLF & @TAB & @TAB & @TAB & @TAB & @TAB))
-                $oCmd.appendChild(_xmlCreateElement($oDoc, "Path", 'reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v "' & $aBypasses[$i][1] & '" /t REG_DWORD /d 1 /f'))
+                $oCmd.appendChild(_xmlCreateElement($oDoc, "Path", 'reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v "' & $sKey & '" /t REG_DWORD /d 1 /f'))
                 $oCmd.appendChild($oDoc.createTextNode(@CRLF & @TAB & @TAB & @TAB & @TAB & @TAB))
-                $oCmd.appendChild(_xmlCreateElement($oDoc, "Description", "Add " & $aBypasses[$i][1]))
+                $oCmd.appendChild(_xmlCreateElement($oDoc, "Description", "Add " & $sKey))
                 $oCmd.appendChild($oDoc.createTextNode(@CRLF & @TAB & @TAB & @TAB & @TAB))
                 $oRunSync.appendChild($oCmd)
                 $iOrder += 1
@@ -189,15 +184,14 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
     EndIf
 
     ; 5. OOBE & Privacy Settings
-    If $oData.Exists("HideEULAPage") Then _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideEULAPage", (Number($oData.Item("HideEULAPage")) = 1) ? "true" : "false")
-    If $oData.Exists("HideLocalAccountScreen") Then _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideLocalAccountScreen", (Number($oData.Item("HideLocalAccountScreen")) = 1) ? "true" : "false")
-    If $oData.Exists("HideOnlineAccountScreens") Then _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideOnlineAccountScreens", (Number($oData.Item("HideOnlineAccountScreens")) = 1) ? "true" : "false")
-    If $oData.Exists("HideWirelessSetupInOOBE") Then _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideWirelessSetupInOOBE", (Number($oData.Item("HideWirelessSetupInOOBE")) = 1) ? "true" : "false")
-    If $oData.Exists("ProtectYourPC") Then _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:ProtectYourPC", String(Number($oData.Item("ProtectYourPC")) + 1))
+    For $sKey In $g_aOOBEHideKeys
+        If $oData.Exists($sKey) Then _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:OOBE/u:" & $sKey, (Number($oData.Item($sKey)) = 1) ? "true" : "false")
+    Next
+    If $oData.Exists("ProtectYourPC") Then _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:OOBE/u:ProtectYourPC", String(Number($oData.Item("ProtectYourPC")) + 1))
 
-    Local $oFirstLogon = $oDoc.selectSingleNode("//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:FirstLogonCommands")
+    Local $oFirstLogon = $oDoc.selectSingleNode($XP_OOBE_SHELL & "/u:FirstLogonCommands")
     If IsObj($oFirstLogon) Then
-        Local $oBitLockerCmd = $oDoc.selectSingleNode("//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:FirstLogonCommands/u:SynchronousCommand[contains(u:CommandLine, 'PreventDeviceEncryption')]")
+        Local $oBitLockerCmd = $oDoc.selectSingleNode($XP_OOBE_SHELL & "/u:FirstLogonCommands/u:SynchronousCommand[contains(u:CommandLine, 'PreventDeviceEncryption')]")
         Local $bBitLockerBypass = ($oData.Exists("PreventBitLocker") And Number($oData.Item("PreventBitLocker")) = 1)
         If $bBitLockerBypass Then
             If Not IsObj($oBitLockerCmd) Then
@@ -217,7 +211,7 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
     Local $iAccCount = $oData.Exists("AccountsCount") ? Number($oData.Item("AccountsCount")) : 0
     Local $iAutoLogonID = $oData.Exists("AutoLogonID") ? Number($oData.Item("AutoLogonID")) : 1
 
-    Local $oLocalAccounts = $oDoc.selectSingleNode("//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:UserAccounts/u:LocalAccounts")
+    Local $oLocalAccounts = $oDoc.selectSingleNode($XP_OOBE_SHELL & "/u:UserAccounts/u:LocalAccounts")
     If IsObj($oLocalAccounts) Then
         While $oLocalAccounts.hasChildNodes()
             $oLocalAccounts.removeChild($oLocalAccounts.firstChild)
@@ -232,7 +226,7 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
             If UBound($aAcc) < 5 Then ContinueLoop
 
             Local $sID = $aAcc[0]
-            Local $sType = $aAcc[1]
+            Local $sAccType = $aAcc[1]
             Local $sName = $aAcc[2]
             Local $sDisp = $aAcc[3]
             Local $sPass = $aAcc[4]
@@ -245,7 +239,7 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
             Local $oLA = _xmlCreateElement($oDoc, "LocalAccount", "", "add")
             $oLA.appendChild(_xmlCreateElement($oDoc, "Name", $sName))
             $oLA.appendChild(_xmlCreateElement($oDoc, "DisplayName", $sDisp))
-            $oLA.appendChild(_xmlCreateElement($oDoc, "Group", ($sType = "Administrator" ? "Administrators" : "Users")))
+            $oLA.appendChild(_xmlCreateElement($oDoc, "Group", ($sAccType = "Administrator" ? "Administrators" : "Users")))
             Local $oPw = _xmlCreateElement($oDoc, "Password")
             $oPw.appendChild(_xmlCreateElement($oDoc, "Value", $sPass))
             $oPw.appendChild(_xmlCreateElement($oDoc, "PlainText", "true"))
@@ -254,11 +248,11 @@ Func unattendExportToFile($sFilePath, $oData, $sBaseSampleFile = "")
         Next
 
         If $iAccAuto = 1 And $sAutoUser <> "" Then
-            _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:AutoLogon/u:Username", $sAutoUser)
-            _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:AutoLogon/u:Password/u:Value", $sAutoPass)
-            _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:AutoLogon/u:Enabled", "true")
+            _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:AutoLogon/u:Username", $sAutoUser)
+            _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:AutoLogon/u:Password/u:Value", $sAutoPass)
+            _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:AutoLogon/u:Enabled", "true")
         Else
-            _xmlSetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:AutoLogon/u:Enabled", "false")
+            _xmlSetText($oDoc, $XP_OOBE_SHELL & "/u:AutoLogon/u:Enabled", "false")
         EndIf
     EndIf
 

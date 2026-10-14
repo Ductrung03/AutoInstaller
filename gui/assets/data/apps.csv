@@ -1,7 +1,7 @@
 AppId,Name,Description
 7z,7-Zip,High compression ratio file archiver
 Brave,Brave Browser,Privacy-focused Chromium web browser
-Discord,Discord,Voice video and text communication platform
+Discord,Discord,"Voice, video, and text communication platform"
 Docker,Docker Desktop,Container runtime and development platform
 Fonts,Fonts,Core fonts collection including Cascadia Code and JetBrains Mono
 Git,Git,Distributed version control system
@@ -27,6 +27,6 @@ VisualStudio,Visual Studio Community,Integrated development environment by Micro
 VLC,VLC Media Player,Cross-platform multimedia player and framework
 VSCode,Visual Studio Code,Source-code editor made by Microsoft
 WinRAR,WinRAR,Powerful archiver and archive manager
-WireGuard,WireGuard,Fast modern and secure VPN tunnel
+WireGuard,WireGuard,"Fast, modern, and secure VPN tunnel"
 yt-dlp,yt-dlp,Command-line audio and video download tool
 Zalo,Zalo,Instant messaging and social networking app

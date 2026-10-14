@@ -106,9 +106,9 @@ Func dataLoadCsv($sFilename)
 
     Local $aResult[$iValidRows][$iMaxCols]
     For $r = 0 To $iValidRows - 1
-        Local $aRow = $aTempRows[$r]
-        For $c = 0 To UBound($aRow) - 1
-            $aResult[$r][$c] = $aRow[$c]
+        Local $aCells = $aTempRows[$r]
+        For $c = 0 To UBound($aCells) - 1
+            $aResult[$r][$c] = $aCells[$c]
         Next
     Next
 

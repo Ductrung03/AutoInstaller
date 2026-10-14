@@ -13,64 +13,120 @@
 ; Libraries
 #include <GUIConstantsEx.au3>
 #include <WindowsConstants.au3>
-#include <MsgBoxConstants.au3>
-
-; Controls
-#include "../controls/button.au3"
 
 ; Modules
 #include "../modules/i18n.au3"
 #include "../modules/theme.au3"
-#include "../modules/config.au3"
+#include "../modules/ini.au3"
+#include "../modules/xml.au3"
 #include "../modules/scroll.au3"
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Const
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+#include "../../apps/download.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Views/Home
+;
+; A read-only summary of what the USB drive will do, refreshed every time the view is shown.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Global $hViewHome = 0
 Global $idViewHomeTitle = 0
+Global $idViewHomeIntroLbl = 0
+Global $hViewHomeGroup = 0
+Global $idViewHomeStatusLbl = 0
 
 Func viewHomeCreate($hViewPort, $iW, $iH)
     #forceref $iW, $iH
     Local $iContentW = scrollGetContentWidth($iP)
-    Local $iContentH = $iH
-    If $iContentH < 360 Then $iContentH = 360
+    Local $iGroupH = $iLblH * 8 + $iP * 3
+    Local $iCanvasH = $iH
+    If $iCanvasH < $iLblH * 5 + $iP * 4 + $iGroupH Then $iCanvasH = $iLblH * 5 + $iP * 4 + $iGroupH
 
-    $hViewHome = scrollCreateCanvas($hViewport, $iContentH)
+    $hViewHome = scrollCreateCanvas($hViewport, $iCanvasH)
     GUISwitch($hViewHome)
 
     Local $iX = $iP
     Local $iY = $iP
-    Local $iCtrlW = $iContentW
-    Local $iCtrlH = $iLblH * 2
-    $idViewHomeTitle = GUICtrlCreateLabel("", $iX, $iY, $iCtrlW, $iCtrlH)
+    $idViewHomeTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
     GUICtrlSetFont(-1, $iHeader, 800)
-    
+
+    $iY += $iLblH * 2 + $iP
+    $idViewHomeIntroLbl = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 3)
+
+    $iY += $iLblH * 3 + $iP
+    $hViewHomeGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $idViewHomeStatusLbl = GUICtrlCreateLabel("", $iP * 3, $iY + $iP * 3, $iContentW - $iP * 6, $iLblH * 8)
+    GUICtrlCreateGroup("", -99, -99, -99, -99)
+
+    scrollSetContentHeight($hViewHome, $iY + $iGroupH + $iP * 2)
+
     viewHomeApplyLang()
     viewHomeApplyTheme()
     Return $hViewHome
 EndFunc
 
+; "yes" or "no" label of a switch
+Func _viewHomeOnOff($bOn)
+    Return $bOn ? i18nGet("home.status.on", "enabled") : i18nGet("home.status.off", "disabled")
+EndFunc
+
+Func viewHomeRefresh()
+    ; Windows setup
+    Local $sSetup = i18nGet("home.status.unattend.none", "not saved yet (the sample template is used)")
+    If FileExists($rUnattendAutoXml) Then
+        Local $aTime = FileGetTime($rUnattendAutoXml)
+        If IsArray($aTime) Then $sSetup = i18nGet("home.status.unattend.saved", "saved ") & $aTime[0] & "-" & $aTime[1] & "-" & $aTime[2] & " " & $aTime[3] & ":" & $aTime[4]
+    EndIf
+
+    ; Applications
+    Local $iSelected = 0, $iReady = 0
+    Local $aSections = IniReadSectionNames(downloadGetConfigPath())
+    If Not @error Then
+        For $i = 1 To $aSections[0]
+            If $aSections[$i] = "Configuration" Then ContinueLoop
+            If StringLower(IniRead(downloadGetConfigPath(), $aSections[$i], "install", "false")) <> "true" Then ContinueLoop
+            $iSelected += 1
+            If downloadIsAppReady($aSections[$i]) Then $iReady += 1
+        Next
+    EndIf
+
+    ; USB drive
+    Local $sUsb = i18nGet("home.status.usb.none", "no removable drive found")
+    Local $aDrives = DriveGetDrive("REMOVABLE")
+    If Not @error Then
+        $sUsb = StringUpper($aDrives[1]) & " " & DriveGetLabel($aDrives[1])
+    EndIf
+
+    Local $sSdio = (driversFindSdio() <> "") ? "SDIO" : "Windows Update"
+    GUICtrlSetData($idViewHomeStatusLbl, _
+        i18nGet("home.status.unattend", "Windows setup (AutoInstaller.xml): ") & $sSetup & @CRLF & @CRLF & _
+        i18nGet("home.status.apps", "Applications: ") & $iSelected & i18nGet("home.status.apps.selected", " selected, ") & $iReady & i18nGet("home.status.apps.ready", " with a setup file ready") & @CRLF & @CRLF & _
+        i18nGet("home.status.confwin", "Windows configuration: ") & _viewHomeOnOff(iniReadBool($rRunConfigPath, "Run", "confwin", True)) & @CRLF & @CRLF & _
+        i18nGet("home.status.drivers", "Drivers: ") & _viewHomeOnOff(iniReadBool($rRunConfigPath, "Run", "drivers", True)) & " (" & $sSdio & ")" & @CRLF & @CRLF & _
+        i18nGet("home.status.usb", "USB drive: ") & $sUsb)
+EndFunc
+
 Func viewHomeApplyLang()
     GUICtrlSetData($idViewHomeTitle, i18nGet("home.title", "Welcome to AutoInstaller"))
+    GUICtrlSetData($idViewHomeIntroLbl, i18nGet("home.intro", "Prepare a USB drive that installs Windows 11 and then your applications, settings and drivers without any input. Set each part in the views on the left, then copy everything to the USB drive in the Extract view."))
+    GUICtrlSetData($hViewHomeGroup, i18nGet("home.group.title", "Current plan"))
+    viewHomeRefresh()
 EndFunc
 
 Func viewHomeToolBar()
-    
+    viewHomeRefresh()
 EndFunc
 
 Func viewHomeApplyTheme()
     GUISetBkColor(themeColor("main.view.bg"), $hViewHome)
-    
+
     GUICtrlSetColor($idViewHomeTitle, themeColor("text.primary"))
     GUICtrlSetBkColor($idViewHomeTitle, themeColor("main.view.bg"))
+    GUICtrlSetColor($idViewHomeIntroLbl, themeColor("text.secondary"))
+    GUICtrlSetBkColor($idViewHomeIntroLbl, themeColor("main.view.bg"))
+    GUICtrlSetColor($idViewHomeStatusLbl, themeColor("text.primary"))
+    GUICtrlSetBkColor($idViewHomeStatusLbl, themeColor("main.view.bg"))
 EndFunc
 
 Func viewHomeHandleEvent($idMsg)
-
+    #forceref $idMsg
 EndFunc

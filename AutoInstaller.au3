@@ -18,10 +18,11 @@
 #include <MsgBoxConstants.au3>
 #include <FileConstants.au3>
 #include <WinAPI.au3>
+#include <WinAPIProc.au3>
+#include <AutoItConstants.au3>
 #include <Misc.au3>
 
 ; Controls
-#include "gui/controls/button.au3"
 
 ; Modules
 #include "gui/modules/config.au3"
@@ -98,7 +99,6 @@ Global $a_iPos[4]
 $aConfig = configLoad()
 i18nLoad($aConfig[0])
 themeLoad($aConfig[1])
-;valueLoad($aConfig[2])
 
 ; 2. Initialize Main
 $iX = 0
@@ -136,15 +136,15 @@ $iH = $a_iPos[3] - $iBtnH - $iP * 4
 
 Global $hViewport = scrollInitViewport($hMain, $iX, $iY, $iW, $iH)
 
-Global $hViewHome = viewHomeCreate($hViewport, $iW, $iH)
-Global $hViewUnattend = viewUnattendCreate($hViewport, $iW, $iH)
-Global $hViewApps = viewAppsCreate($hViewport, $iW, $iH)
-Global $hViewDrivers = viewDriversCreate($hViewport, $iW, $iH)
-Global $hViewConfwin = viewConfwinCreate($hViewport, $iW, $iH)
-Global $hViewVentoy = viewVentoyCreate($hViewport, $iW, $iH)
-Global $hViewExtract = viewExtractCreate($hViewport, $iW, $iH)
-Global $hViewSettings = viewSettingsCreate($hViewport, $iW, $iH)
-Global $hViewHelp = viewHelpCreate($hViewport, $iW, $iH)
+viewHomeCreate($hViewport, $iW, $iH)
+viewUnattendCreate($hViewport, $iW, $iH)
+viewAppsCreate($hViewport, $iW, $iH)
+viewDriversCreate($hViewport, $iW, $iH)
+viewConfwinCreate($hViewport, $iW, $iH)
+viewVentoyCreate($hViewport, $iW, $iH)
+viewExtractCreate($hViewport, $iW, $iH)
+viewSettingsCreate($hViewport, $iW, $iH)
+viewHelpCreate($hViewport, $iW, $iH)
 GUISwitch($hMain)
 
 ; 5. Instantiate Tool Bar
@@ -177,6 +177,7 @@ $iY = $a_iPos[1] + $a_iPos[3] + $iP * 3
 $iW = ($iMainW - $iP * 5) * 50 / 100
 $iH = $iMainH - $iNavH - $iStatusBarH - $iP * 6
 Global $idCtrlLogEdit = GUICtrlCreateEdit("", $iX, $iY, $iW, $iH, BitOR($ES_AUTOVSCROLL, $ES_READONLY, $WS_VSCROLL, $WS_HSCROLL))
+GUICtrlSetLimit($idCtrlLogEdit, 2000000)
 ; Control Buttons
 $iX = $a_iPos[0] + ($iMainW - $iP * 5) / 2 + $iP * 2
 $iY = $a_iPos[1] + $a_iPos[3] + $iP * 3
@@ -210,6 +211,18 @@ Func appApplyLanguage()
     GUICtrlSetData($a_idNavViewBtn[6], i18nGet("extract.btn.title", "Extract"))
     GUICtrlSetData($a_idNavViewBtn[7], i18nGet("settings.btn.title", "Settings"))
     GUICtrlSetData($a_idNavViewBtn[8], i18nGet("help.btn.title", "Help"))
+    GUICtrlSetData($a_idCtrlBtn[0][0], i18nGet("ctrl.saveall.btn", "Save all"))
+    GUICtrlSetTip($a_idCtrlBtn[0][0], i18nGet("ctrl.saveall.tip", "Save the Unattend, Apps, Configure and Drivers views"))
+    GUICtrlSetData($a_idCtrlBtn[1][0], i18nGet("ctrl.build.btn", "Build"))
+    GUICtrlSetTip($a_idCtrlBtn[1][0], i18nGet("ctrl.build.tip", "Compile run.exe and the mini-installers (needs AutoIt3)"))
+    GUICtrlSetData($a_idCtrlBtn[2][0], i18nGet("ctrl.extract.btn", "Extract"))
+    GUICtrlSetTip($a_idCtrlBtn[2][0], i18nGet("ctrl.extract.tip", "Go to the Extract view"))
+    GUICtrlSetData($a_idCtrlBtn[0][1], i18nGet("ctrl.folder.btn", "Open folder"))
+    GUICtrlSetTip($a_idCtrlBtn[0][1], i18nGet("ctrl.folder.tip", "Open the AutoInstaller folder"))
+    GUICtrlSetData($a_idCtrlBtn[1][1], i18nGet("ctrl.clear.btn", "Clear log"))
+    GUICtrlSetTip($a_idCtrlBtn[1][1], i18nGet("ctrl.clear.tip", "Empty the log panel"))
+    GUICtrlSetData($a_idCtrlBtn[2][1], i18nGet("ctrl.exit.btn", "Exit"))
+    GUICtrlSetTip($a_idCtrlBtn[2][1], i18nGet("ctrl.exit.tip", "Close AutoInstaller"))
     viewHomeApplyLang()
     viewUnattendApplyLang()
     viewAppsApplyLang()
@@ -253,6 +266,91 @@ EndFunc
 
 Func appSetStatus($sText)
     _GUICtrlStatusBar_SetText($hStatusBar, $sText, 0)
+EndFunc
+
+; Append a line to the log panel
+Func appLog($sText)
+    _GUICtrlEdit_AppendText($idCtrlLogEdit, $sText & @CRLF)
+EndFunc
+
+; Run a command with its output streamed into the log panel while the window stays responsive;
+; returns the exit code, -1 when the command cannot be started
+Func appRunLogged($sCmd)
+    appLog("> " & $sCmd)
+    Local $iPID = Run($sCmd, @ScriptDir, @SW_HIDE, BitOR($STDOUT_CHILD, $STDERR_MERGED))
+    If $iPID = 0 Then Return -1
+    Local $hProcess = _WinAPI_OpenProcess($PROCESS_QUERY_LIMITED_INFORMATION, False, $iPID)
+
+    Local $sPending = ""
+    While True
+        Local $sOut = StdoutRead($iPID)
+        If $sOut <> "" Then
+            $sPending &= StringReplace($sOut, @CR, "")
+            Local $iNl = StringInStr($sPending, @LF, 0, -1)
+            If $iNl > 0 Then
+                appLog(StringLeft($sPending, $iNl - 1))
+                $sPending = StringMid($sPending, $iNl + 1)
+            EndIf
+        ElseIf @error Then
+            ExitLoop
+        EndIf
+        GUIGetMsg()
+        Sleep(50)
+    WEnd
+    If $sPending <> "" Then appLog($sPending)
+
+    ProcessWaitClose($iPID)
+    Local $iCode = _WinAPI_GetExitCodeProcess($hProcess)
+    _WinAPI_CloseHandle($hProcess)
+    Return $iCode
+EndFunc
+
+; Run a PowerShell script of this project through appRunLogged
+Func appRunPowerShell($sScript, $sArgs = "")
+    Return appRunLogged('"' & @SystemDir & '\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "' & @ScriptDir & '\' & $sScript & '" ' & $sArgs)
+EndFunc
+
+; Save every view that has a saved configuration
+Func appSaveAll()
+    viewConfwinApply()
+    Local $bOk = viewUnattendSaveTemplates()
+    $bOk = viewAppsSaveData() And $bOk
+    $bOk = viewConfwinSave() And $bOk
+    $bOk = viewDriversSave() And $bOk
+    appSetStatus(i18nGet("status.title", "Status: ") & ($bOk ? i18nGet("status.saved", "Saved") : i18nGet("status.error", "Error")))
+    appLog($bOk ? i18nGet("ctrl.saveall.done", "Saved the Unattend, Apps, Configure and Drivers settings") : i18nGet("ctrl.saveall.failed", "Some settings could not be saved"))
+EndFunc
+
+; Control Panel buttons: 3 columns x 2 rows
+Func appControlButton($idBtn)
+    Switch $idBtn
+        Case $a_idCtrlBtn[0][0]
+            appSaveAll()
+
+        Case $a_idCtrlBtn[1][0]
+            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("ctrl.build.running", "Compiling run.exe and the mini-installers..."))
+            Local $iCode = appRunPowerShell("tools\AutoInstaller\build.ps1")
+            appSetStatus(i18nGet("status.title", "Status: ") & ($iCode = 0 ? i18nGet("ctrl.build.done", "Build finished") : i18nGet("ctrl.build.failed", "Build failed: see the log panel")))
+
+        Case $a_idCtrlBtn[2][0]
+            appView($hViewExtract)
+
+        Case $a_idCtrlBtn[0][1]
+            ShellExecute(@ScriptDir)
+
+        Case $a_idCtrlBtn[1][1]
+            GUICtrlSetData($idCtrlLogEdit, "")
+
+        Case $a_idCtrlBtn[2][1]
+            Exit
+    EndSwitch
+EndFunc
+
+; Show Tool Bar button $iIdx with the given caption and tooltip
+Func appToolBarSet($iIdx, $sTitle, $sTip)
+    GUICtrlSetData($a_idToolBarBtn[$iIdx], $sTitle)
+    GUICtrlSetTip($a_idToolBarBtn[$iIdx], $sTip)
+    GUICtrlSetState($a_idToolBarBtn[$iIdx], $GUI_SHOW)
 EndFunc
 
 Func appView($hTargetPage)
@@ -345,6 +443,8 @@ While 1
             appView($hViewHelp)
             appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("help.btn.title", "Help"))
     EndSwitch
+
+    appControlButton($iMsg)
 
     Switch $g_hCurrentView
         Case $hViewHome

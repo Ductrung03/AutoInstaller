@@ -41,7 +41,7 @@ Func i18nLoad($sLangCode)
         For $i = 0 To UBound($aMatches) - 1
             Local $aPair = $aMatches[$i]
             Local $sKey = StringReplace($aPair[1], '\"', '"')
-            Local $sVal = StringReplace($aPair[2], '\"', '"')
+            Local $sVal = StringReplace(StringReplace(StringReplace($aPair[2], '\\', Chr(1)), '\"', '"'), Chr(1), '\')
             $oLangDict.Item($sKey) = $sVal
         Next
     EndIf

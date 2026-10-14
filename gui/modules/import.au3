@@ -30,33 +30,33 @@ Func unattendImportFromFile($sFilePath)
     Local $oDict = ObjCreate("Scripting.Dictionary")
 
     ; 1. Windows Customization
-    Local $oArchNode = $oDoc.selectSingleNode("//u:settings[@pass='specialize']/u:component[@name='Microsoft-Windows-Shell-Setup']")
+    Local $oArchNode = $oDoc.selectSingleNode($XP_SPEC_SHELL)
     Local $sArch = IsObj($oArchNode) ? $oArchNode.getAttribute("processorArchitecture") : "amd64"
     If $sArch = "" Then $sArch = "amd64"
     $oDict.Item("Architecture") = $sArch
 
-    $oDict.Item("Edition") = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallFrom/u:MetaData[u:Key='/IMAGE/NAME']/u:Value", "Windows 11 Pro")
-    $oDict.Item("ProductKey") = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:UserData/u:ProductKey/u:Key", "")
-    $oDict.Item("ComputerName") = _xmlGetText($oDoc, "//u:settings[@pass='specialize']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:ComputerName", "PC")
+    $oDict.Item("Edition") = _xmlGetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallFrom/u:MetaData[u:Key='/IMAGE/NAME']/u:Value", "Windows 11 Pro")
+    $oDict.Item("ProductKey") = _xmlGetText($oDoc, $XP_PE_SETUP & "/u:UserData/u:ProductKey/u:Key", "")
+    $oDict.Item("ComputerName") = _xmlGetText($oDoc, $XP_SPEC_SHELL & "/u:ComputerName", "PC")
 
     ; 2. Regional & Locales
-    Local $sSysTag = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:SystemLocale", "en-US")
+    Local $sSysTag = _xmlGetText($oDoc, $XP_PE_INTL & "/u:SystemLocale", "en-US")
     Local $sSysName = dataLookup("locales.csv", $sSysTag, 1, 0)
     If $sSysName = "" Then $sSysName = $sSysTag
     $oDict.Item("SysLang") = $sSysName
 
-    Local $sUsrTag = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:UserLocale", "en-US")
+    Local $sUsrTag = _xmlGetText($oDoc, $XP_PE_INTL & "/u:UserLocale", "en-US")
     Local $sUsrName = dataLookup("locales.csv", $sUsrTag, 1, 0)
     If $sUsrName = "" Then $sUsrName = $sUsrTag
     $oDict.Item("UsrLang") = $sUsrName
     $oDict.Item("SysUsrLangSame") = ($sSysTag = $sUsrTag) ? 1 : 0
 
-    Local $sUITag = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:UILanguage", "en-US")
+    Local $sUITag = _xmlGetText($oDoc, $XP_PE_INTL & "/u:UILanguage", "en-US")
     Local $sUIName = dataLookup("uilangs.csv", $sUITag, 1, 0)
     If $sUIName = "" Then $sUIName = $sUITag
     $oDict.Item("UILang") = $sUIName
 
-    Local $sKbTag = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-International-Core-WinPE']/u:InputLocale", "0409:00000409")
+    Local $sKbTag = _xmlGetText($oDoc, $XP_PE_INTL & "/u:InputLocale", "0409:00000409")
     Local $sKbId = $sKbTag
     If StringInStr($sKbTag, ":") Then
         Local $aParts = StringSplit($sKbTag, ":")
@@ -67,25 +67,25 @@ Func unattendImportFromFile($sFilePath)
     If $sKbName = "" Then $sKbName = "US"
     $oDict.Item("KbLayout") = $sKbName
 
-    Local $sTZTag = _xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:TimeZone", "SE Asia Standard Time")
+    Local $sTZTag = _xmlGetText($oDoc, $XP_OOBE_SHELL & "/u:TimeZone", "SE Asia Standard Time")
     Local $sTZName = dataLookup("timezones.csv", $sTZTag, 1, 0)
     If $sTZName = "" Then $sTZName = $sTZTag
     $oDict.Item("TimeZone") = $sTZName
 
     ; 3. Disk Partitions Management
-    $oDict.Item("DiskID") = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:DiskID", "$$VT_WINDOWS_DISK_1ST_NONVTOY$$")
-    $oDict.Item("OSPartitionID") = _xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:ImageInstall/u:OSImage/u:InstallTo/u:PartitionID", "3")
+    $oDict.Item("DiskID") = _xmlGetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:DiskID", "$$VT_WINDOWS_DISK_1ST_NONVTOY$$")
+    $oDict.Item("OSPartitionID") = _xmlGetText($oDoc, $XP_PE_SETUP & "/u:ImageInstall/u:OSImage/u:InstallTo/u:PartitionID", "3")
 
-    Local $sDiskUI = StringLower(_xmlGetText($oDoc, "//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:WillShowUI", "onerror"))
+    Local $sDiskUI = StringLower(_xmlGetText($oDoc, $XP_PE_SETUP & "/u:DiskConfiguration/u:WillShowUI", "onerror"))
     Local $iPartAuto = 2
     If $sDiskUI = "always" Then
         $iPartAuto = 1
-    ElseIf Not IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration")) Then
+    ElseIf Not IsObj($oDoc.selectSingleNode($XP_PE_SETUP & "/u:DiskConfiguration")) Then
         $iPartAuto = 0
     EndIf
     $oDict.Item("PartitionAutomation") = $iPartAuto
 
-    Local $oCreateParts = $oDoc.selectNodes("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:CreatePartitions/u:CreatePartition")
+    Local $oCreateParts = $oDoc.selectNodes($XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:CreatePartitions/u:CreatePartition")
     Local $iPartCount = IsObj($oCreateParts) ? $oCreateParts.length : 0
     Local $bIsGPT = False
 
@@ -98,9 +98,9 @@ Func unattendImportFromFile($sFilePath)
             If $sType = "EFI" Or $sType = "MSR" Then $bIsGPT = True
             Local $sSize = _xmlGetText($oCP, "u:Size", "")
 
-            Local $oMP = $oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:ModifyPartitions/u:ModifyPartition[u:Order='" & $sOrder & "']")
+            Local $oMP = $oDoc.selectSingleNode($XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:ModifyPartitions/u:ModifyPartition[u:Order='" & $sOrder & "']")
             If Not IsObj($oMP) Then
-                $oMP = $oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:DiskConfiguration/u:Disk/u:ModifyPartitions/u:ModifyPartition[u:PartitionID='" & $sOrder & "']")
+                $oMP = $oDoc.selectSingleNode($XP_PE_SETUP & "/u:DiskConfiguration/u:Disk/u:ModifyPartitions/u:ModifyPartition[u:PartitionID='" & $sOrder & "']")
             EndIf
 
             Local $sLabel = IsObj($oMP) ? _xmlGetText($oMP, "u:Label", "") : ""
@@ -110,42 +110,37 @@ Func unattendImportFromFile($sFilePath)
         Next
     Else
         $bIsGPT = True
-        $oDict.Item("PartitionsCount") = 4
+        $oDict.Item("PartitionsCount") = 3
         $oDict.Item("Partition_0") = "1|EFI|System|512||FAT32"
         $oDict.Item("Partition_1") = "2|MSR||16||"
-        $oDict.Item("Partition_2") = "3|Primary|Windows|102400|C|NTFS"
-        $oDict.Item("Partition_3") = "4|Recovery|Recovery|1024||NTFS"
+        $oDict.Item("Partition_2") = "3|Primary|Windows||C|NTFS"
     EndIf
     $oDict.Item("PartitionType") = $bIsGPT ? "GPT" : "MBR"
 
     ; 4. Bypass Hardware Checks
-    $oDict.Item("BypassTPMCheck") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, 'BypassTPMCheck')]")) ? 1 : 0
-    $oDict.Item("BypassRAMCheck") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, 'BypassRAMCheck')]")) ? 1 : 0
-    $oDict.Item("BypassSecureBootCheck") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, 'BypassSecureBootCheck')]")) ? 1 : 0
-    $oDict.Item("BypassCPUCheck") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, 'BypassCPUCheck')]")) ? 1 : 0
-    $oDict.Item("BypassStorageCheck") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, 'BypassStorageCheck')]")) ? 1 : 0
-    $oDict.Item("BypassDiskCheck") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='windowsPE']/u:component[@name='Microsoft-Windows-Setup']/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, 'BypassDiskCheck')]")) ? 1 : 0
+    For $sKey In $g_aBypassKeys
+        $oDict.Item($sKey) = IsObj($oDoc.selectSingleNode($XP_PE_SETUP & "/u:RunSynchronous/u:RunSynchronousCommand[contains(u:Path, '" & $sKey & "')]")) ? 1 : 0
+    Next
 
     ; 5. OOBE & Privacy Settings
-    $oDict.Item("HideEULAPage") = (StringLower(_xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideEULAPage", "true")) = "true") ? 1 : 0
-    $oDict.Item("HideLocalAccountScreen") = (StringLower(_xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideLocalAccountScreen", "true")) = "true") ? 1 : 0
-    $oDict.Item("HideOnlineAccountScreens") = (StringLower(_xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideOnlineAccountScreens", "true")) = "true") ? 1 : 0
-    $oDict.Item("HideWirelessSetupInOOBE") = (StringLower(_xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:HideWirelessSetupInOOBE", "true")) = "true") ? 1 : 0
+    For $sKey In $g_aOOBEHideKeys
+        $oDict.Item($sKey) = (StringLower(_xmlGetText($oDoc, $XP_OOBE_SHELL & "/u:OOBE/u:" & $sKey, "true")) = "true") ? 1 : 0
+    Next
 
-    Local $iProtectVal = Number(_xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:OOBE/u:ProtectYourPC", "3"))
+    Local $iProtectVal = Number(_xmlGetText($oDoc, $XP_OOBE_SHELL & "/u:OOBE/u:ProtectYourPC", "3"))
     Local $iPrivacySlider = $iProtectVal - 1
     If $iPrivacySlider < 0 Then $iPrivacySlider = 0
     If $iPrivacySlider > 2 Then $iPrivacySlider = 2
     $oDict.Item("ProtectYourPC") = $iPrivacySlider
-    $oDict.Item("PreventBitLocker") = IsObj($oDoc.selectSingleNode("//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:FirstLogonCommands/u:SynchronousCommand[contains(u:CommandLine, 'PreventDeviceEncryption')]")) ? 1 : 0
+    $oDict.Item("PreventBitLocker") = IsObj($oDoc.selectSingleNode($XP_OOBE_SHELL & "/u:FirstLogonCommands/u:SynchronousCommand[contains(u:CommandLine, 'PreventDeviceEncryption')]")) ? 1 : 0
 
     ; 6. Local Accounts Management
-    Local $sAutoLogonEnabled = StringLower(_xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:AutoLogon/u:Enabled", "true"))
+    Local $sAutoLogonEnabled = StringLower(_xmlGetText($oDoc, $XP_OOBE_SHELL & "/u:AutoLogon/u:Enabled", "true"))
     $oDict.Item("AccountAutomation") = ($sAutoLogonEnabled = "true" Or $sAutoLogonEnabled = "1") ? 1 : 0
 
-    Local $oAccs = $oDoc.selectNodes("//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:UserAccounts/u:LocalAccounts/u:LocalAccount")
+    Local $oAccs = $oDoc.selectNodes($XP_OOBE_SHELL & "/u:UserAccounts/u:LocalAccounts/u:LocalAccount")
     Local $iAccCount = IsObj($oAccs) ? $oAccs.length : 0
-    Local $sAutoLogonUser = _xmlGetText($oDoc, "//u:settings[@pass='oobeSystem']/u:component[@name='Microsoft-Windows-Shell-Setup']/u:AutoLogon/u:Username", "Admin")
+    Local $sAutoLogonUser = _xmlGetText($oDoc, $XP_OOBE_SHELL & "/u:AutoLogon/u:Username", "Admin")
     Local $iAutoLogonIdx = 1
 
     If $iAccCount > 0 Then
@@ -155,10 +150,10 @@ Func unattendImportFromFile($sFilePath)
             Local $sName = _xmlGetText($oAcc, "u:Name", "User" & ($j + 1))
             Local $sDisp = _xmlGetText($oAcc, "u:DisplayName", $sName)
             Local $sGrp = _xmlGetText($oAcc, "u:Group", "Administrators")
-            Local $sType = ($sGrp = "Administrators") ? "Administrator" : "User"
+            Local $sAccType = ($sGrp = "Administrators") ? "Administrator" : "User"
             Local $sPass = _xmlGetText($oAcc, "u:Password/u:Value", "")
             If $sName = $sAutoLogonUser Then $iAutoLogonIdx = $j + 1
-            $oDict.Item("Account_" & $j) = ($j + 1) & "|" & $sType & "|" & $sName & "|" & $sDisp & "|" & $sPass
+            $oDict.Item("Account_" & $j) = ($j + 1) & "|" & $sAccType & "|" & $sName & "|" & $sDisp & "|" & $sPass
         Next
     Else
         $oDict.Item("AccountsCount") = 1

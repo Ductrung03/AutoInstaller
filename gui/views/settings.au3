@@ -16,7 +16,6 @@
 #include <MsgBoxConstants.au3>
 
 ; Controls
-#include "../controls/button.au3"
 
 ; Modules
 #include "../modules/i18n.au3"
@@ -53,7 +52,6 @@ Func viewSettingsCreate($hViewport, $iW, $iH)
 
     Local $iLblW = ($iContentW - $iP * 6) * 30 / 100
     Local $iInputW = ($iContentW - $iP * 6) * 58 / 100
-    Local $iColW = ($iContentW - $iP * 6) / 2
     Local $iPx = $iLblH * 20 / 100
     Local $iGroupH = 0
     Local $iItemY = 0
@@ -105,31 +103,13 @@ Func viewSettingsApplyLang()
     GUICtrlSetTip($hViewSettingsThemeLabel, i18nGet("settings.prefer.theme.tip", "Select application UI theme"))
     GUICtrlSetTip($hViewSettingsThemeCombo, i18nGet("settings.prefer.theme.tip", "Select application UI theme"))
     
-    If $g_hCurrentView = $hViewSettings Then
-        GUICtrlSetData($a_idToolBarBtn[0], i18nGet("reset.btn.title", "Reset"))
-        GUICtrlSetTip($a_idToolBarBtn[0], i18nGet("reset.btn.tip", "Reset all values in this view to defaults"))
-        GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.title", "Save"))
-        GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.tip", "Save configuration to AutoInstaller.xml"))
-        GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.title", "Cancel"))
-        GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
-    EndIf
+    If $g_hCurrentView = $hViewSettings Then viewSettingsToolBar()
 EndFunc
 
 Func viewSettingsToolBar()
-    ; Button Index 0: [Reset]
-    GUICtrlSetData($a_idToolBarBtn[0], i18nGet("reset.btn.title", "Reset"))
-    GUICtrlSetTip($a_idToolBarBtn[0], i18nGet("reset.btn.tip", "Reset all values in this view to defaults"))
-    GUICtrlSetState($a_idToolBarBtn[0], $GUI_SHOW)
-
-    ; Button Index 6: [Save]
-    GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.title", "Save"))
-    GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.tip", "Save configuration to AutoInstaller.xml"))
-    GUICtrlSetState($a_idToolBarBtn[$iToolBarBtnCol - 2], $GUI_SHOW)
-    
-    ; Button Index 7: [Cancel]
-    GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.title", "Cancel"))
-    GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
-    GUICtrlSetState($a_idToolBarBtn[$iToolBarBtnCol - 1], $GUI_SHOW)
+    appToolBarSet(0, i18nGet("reset.btn.title", "Reset"), i18nGet("reset.btn.tip", "Reset all values in this view to defaults"))
+    appToolBarSet($iToolBarBtnCol - 2, i18nGet("save.btn.title", "Save"), i18nGet("save.btn.tip", "Save configuration to AutoInstaller.xml"))
+    appToolBarSet($iToolBarBtnCol - 1, i18nGet("cancel.btn.title", "Cancel"), i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
 EndFunc
 
 Func viewSettingsApplyTheme()

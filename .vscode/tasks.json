@@ -4,7 +4,7 @@
     {
       "label": "AutoInstaller: Run",
       "type": "shell",
-      "command": "tools\\AutoIt\\AutoIt3_x64.exe",
+      "command": "${env:ProgramFiles(x86)}\\AutoIt3\\AutoIt3_x64.exe",
       "args": ["AutoInstaller.au3"],
       "group": {
         "kind": "test",
@@ -33,7 +33,7 @@
     {
       "label": "AutoInstaller: Build",
       "type": "shell",
-      "command": "tools\\AutoIt\\Aut2Exe\\Aut2exe.exe",
+      "command": "${env:ProgramFiles(x86)}\\AutoIt3\\Aut2Exe\\Aut2exe_x64.exe",
       "args": [
         "/in",
         "AutoInstaller.au3",
@@ -45,6 +45,18 @@
         "kind": "build",
         "isDefault": true
       },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AutoInstaller: Au3Check",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/AutoInstaller/au3check.ps1"],
+      "group": "test",
       "presentation": {
         "reveal": "always",
         "panel": "shared"

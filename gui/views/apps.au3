@@ -16,7 +16,6 @@
 #include <GuiListView.au3>
 
 ; Controls
-#include "../controls/button.au3"
 
 ; Modules
 #include "../modules/i18n.au3"
@@ -54,6 +53,7 @@ Global $idViewAppsLogPathInput = 0
 Global $g_aViewAppsAppIds[64]
 Global $g_iViewAppsAppCount = 0
 Global $g_iViewAppsSelectedRow = -1
+Global $g_bViewAppsCancel = False
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; View Creation
@@ -158,79 +158,6 @@ Func viewAppsCreate($hViewport, $iW, $iH)
 EndFunc
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Application Description Localization
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-Func _AppsGetAppDesc($sAppId, $sDefault)
-    Switch $sAppId
-        Case "7z"
-            Return i18nGet("apps.desc.7z", "High compression ratio file archiver")
-        Case "Brave"
-            Return i18nGet("apps.desc.Brave", "Privacy-focused Chromium web browser")
-        Case "Discord"
-            Return i18nGet("apps.desc.Discord", "Voice, video, and text communication platform")
-        Case "Docker"
-            Return i18nGet("apps.desc.Docker", "Container runtime and development platform")
-        Case "Fonts"
-            Return i18nGet("apps.desc.Fonts", "Core fonts collection including Cascadia Code and JetBrains Mono")
-        Case "Git"
-            Return i18nGet("apps.desc.Git", "Distributed version control system")
-        Case "GoogleChrome"
-            Return i18nGet("apps.desc.GoogleChrome", "Fast and secure web browser by Google")
-        Case "Java"
-            Return i18nGet("apps.desc.Java", "Java Platform Standard Edition runtime environment")
-        Case "Kaspersky"
-            Return i18nGet("apps.desc.Kaspersky", "Antivirus and internet security suite")
-        Case "LibreOffice"
-            Return i18nGet("apps.desc.LibreOffice", "Free and open source office suite")
-        Case "MicrosoftOffice"
-            Return i18nGet("apps.desc.MicrosoftOffice", "Microsoft Office deployment package")
-        Case "MPC-HC"
-            Return i18nGet("apps.desc.MPC-HC", "Lightweight open source media player")
-        Case "MSYS2"
-            Return i18nGet("apps.desc.MSYS2", "Software distribution and building platform for Windows")
-        Case "Notepad++"
-            Return i18nGet("apps.desc.Notepad++", "Extensible source code editor and text replacement tool")
-        Case "OBS"
-            Return i18nGet("apps.desc.OBS", "Free and open source software for video recording and live streaming")
-        Case "PotPlayer"
-            Return i18nGet("apps.desc.PotPlayer", "Feature-rich multimedia player with hardware acceleration")
-        Case "Python"
-            Return i18nGet("apps.desc.Python", "Python programming language runtime and environment")
-        Case "qBittorrent"
-            Return i18nGet("apps.desc.qBittorrent", "Free and reliable BitTorrent client")
-        Case "Shell"
-            Return i18nGet("apps.desc.Shell", "Context menu customizer for Windows File Explorer")
-        Case "Tailscale"
-            Return i18nGet("apps.desc.Tailscale", "Zero config VPN built on WireGuard")
-        Case "TeamViewer"
-            Return i18nGet("apps.desc.TeamViewer", "Remote desktop access and support tool")
-        Case "UltraViewer"
-            Return i18nGet("apps.desc.UltraViewer", "Remote support software for Windows")
-        Case "Unikey"
-            Return i18nGet("apps.desc.Unikey", "Vietnamese keyboard input method editor")
-        Case "VCRedist"
-            Return i18nGet("apps.desc.VCRedist", "All-in-one package for Microsoft Visual C++ Runtimes (2005-2022)")
-        Case "VisualStudio"
-            Return i18nGet("apps.desc.VisualStudio", "Integrated development environment by Microsoft")
-        Case "VLC"
-            Return i18nGet("apps.desc.VLC", "Cross-platform multimedia player and framework")
-        Case "VSCode"
-            Return i18nGet("apps.desc.VSCode", "Source-code editor made by Microsoft")
-        Case "WinRAR"
-            Return i18nGet("apps.desc.WinRAR", "Powerful archiver and archive manager")
-        Case "WireGuard"
-            Return i18nGet("apps.desc.WireGuard", "Fast, modern, and secure VPN tunnel")
-        Case "yt-dlp"
-            Return i18nGet("apps.desc.yt-dlp", "Command-line audio and video download tool")
-        Case "Zalo"
-            Return i18nGet("apps.desc.Zalo", "Instant messaging and social networking app")
-        Case Else
-            Return $sDefault
-    EndSwitch
-EndFunc
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Data Population & State Management
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -246,7 +173,7 @@ Func viewAppsLoadData()
     For $i = 1 To UBound($aApps, 1) - 1
         Local $sApp = $aApps[$i][0]
         Local $sName = $aApps[$i][1]
-        Local $sDesc = _AppsGetAppDesc($sApp, $aApps[$i][2])
+        Local $sDesc = i18nGet("apps.desc." & $sApp, $aApps[$i][2])
         Local $sVer = downloadGetAppVersion($sApp)
         If $sVer = "Unknown" Then $sVer = i18nGet("apps.status.unknown", "Unknown")
 
@@ -337,32 +264,61 @@ Func _ViewAppsOnSelectRow($iIdx = -1)
     EndIf
 EndFunc
 
+; Download the setup file of one table row and refresh that row; False when it fails or is canceled
+Func _ViewAppsDownloadRow($iRow)
+    Local $sApp = $g_aViewAppsAppIds[$iRow]
+    _GUICtrlListView_SetItemSelected($hViewAppsTable, $iRow, True, True)
+    _ViewAppsOnSelectRow($iRow)
+    appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.downloading", "Downloading setup file...") & " (" & $sApp & ")")
+
+    If downloadApp($sApp, True, "_ViewAppsDownloadCallback") Then
+        _GUICtrlListView_SetItemText($hViewAppsTable, $iRow, i18nGet("apps.status.yes", "Yes"), 4)
+        Local $sVer = downloadGetAppVersion($sApp)
+        If $sVer <> "Unknown" Then _GUICtrlListView_SetItemText($hViewAppsTable, $iRow, $sVer, 2)
+        Return True
+    EndIf
+
+    GUICtrlSetData($idViewAppsProgressBar, 0)
+    _GUICtrlListView_SetItemText($hViewAppsTable, $iRow, i18nGet("apps.status.no", "No"), 4)
+    Return False
+EndFunc
+
+; Enable or disable the controls that start a download or edit the catalog while one is running
+Func _ViewAppsSetBusy($bBusy)
+    Local $iState = $bBusy ? $GUI_DISABLE : $GUI_ENABLE
+    GUICtrlSetState($idViewAppsDownloadBtn, $iState)
+    GUICtrlSetState($idViewAppsResetBtn, $iState)
+    GUICtrlSetState($a_idToolBarBtn[0], $iState)
+    GUICtrlSetState($a_idToolBarBtn[1], $iState)
+    GUICtrlSetState($a_idToolBarBtn[2], $iState)
+    $g_bViewAppsCancel = False
+EndFunc
+
 Func _ViewAppsDownloadSelectedRow()
     If $g_iViewAppsSelectedRow < 0 Or $g_iViewAppsSelectedRow >= $g_iViewAppsAppCount Then Return
 
     Local $sApp = $g_aViewAppsAppIds[$g_iViewAppsSelectedRow]
-    appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.downloading", "Downloading setup file...") & " (" & $sApp & ")")
+    _ViewAppsSetBusy(True)
+    Local $bOk = _ViewAppsDownloadRow($g_iViewAppsSelectedRow)
+    Local $bCanceled = $g_bViewAppsCancel
+    _ViewAppsSetBusy(False)
 
-    Local $bSuccess = downloadApp($sApp, True, "_ViewAppsDownloadCallback")
-    If $bSuccess Then
-        GUICtrlSetData($idViewAppsProgressBar, 100)
-        _GUICtrlListView_SetItemText($hViewAppsTable, $g_iViewAppsSelectedRow, i18nGet("apps.status.yes", "Yes"), 4)
-
-        Local $sVer = downloadGetAppVersion($sApp)
-        If $sVer <> "Unknown" Then _GUICtrlListView_SetItemText($hViewAppsTable, $g_iViewAppsSelectedRow, $sVer, 2)
-
+    If $bOk Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.download_done", "Download completed successfully") & " (" & $sApp & ")")
+    ElseIf $bCanceled Then
+        appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.download_canceled", "Download canceled") & " (" & $sApp & ")")
     Else
-        GUICtrlSetData($idViewAppsProgressBar, 0)
-        _GUICtrlListView_SetItemText($hViewAppsTable, $g_iViewAppsSelectedRow, i18nGet("apps.status.no", "No"), 4)
         MsgBox(BitOR($MB_ICONERROR, $MB_OK), i18nGet("error.dialog.title", "Error"), i18nGet("apps.status.download_failed", "Failed to download setup file") & " (" & $sApp & ")")
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.download_failed", "Failed to download setup file"))
     EndIf
 EndFunc
 
+; Called by downloadApp() on every progress tick: keeps the window responsive and returns True to cancel
 Func _ViewAppsDownloadCallback($iPercent, $iBytes, $iTotal)
-    GUICtrlSetData($idViewAppsProgressBar, $iPercent)
     #forceref $iBytes, $iTotal
+    GUICtrlSetData($idViewAppsProgressBar, $iPercent)
+    If GUIGetMsg() = $GUI_EVENT_CLOSE Then $g_bViewAppsCancel = True
+    Return $g_bViewAppsCancel
 EndFunc
 
 Func _ViewAppsResetSelection()
@@ -383,27 +339,18 @@ Func _ViewAppsDownloadAllSelected()
         Return
     EndIf
 
+    _ViewAppsSetBusy(True)
     Local $iDownloaded = 0
     For $i = 0 To $g_iViewAppsAppCount - 1
-        If _GUICtrlListView_GetItemChecked($hViewAppsTable, $i) Then
-            Local $sApp = $g_aViewAppsAppIds[$i]
-            _GUICtrlListView_SetItemSelected($hViewAppsTable, $i, True, True)
-            _ViewAppsOnSelectRow($i)
-
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.downloading", "Downloading setup file...") & " (" & $sApp & ")")
-            Local $bOk = downloadApp($sApp, True, "_ViewAppsDownloadCallback")
-            If $bOk Then
-                _GUICtrlListView_SetItemText($hViewAppsTable, $i, i18nGet("apps.status.yes", "Yes"), 4)
-                Local $sVer = downloadGetAppVersion($sApp)
-                If $sVer <> "Unknown" Then _GUICtrlListView_SetItemText($hViewAppsTable, $i, $sVer, 2)
-                $iDownloaded += 1
-            Else
-                _GUICtrlListView_SetItemText($hViewAppsTable, $i, i18nGet("apps.status.no", "No"), 4)
-            EndIf
-        EndIf
+        If Not _GUICtrlListView_GetItemChecked($hViewAppsTable, $i) Then ContinueLoop
+        If _ViewAppsDownloadRow($i) Then $iDownloaded += 1
+        If $g_bViewAppsCancel Then ExitLoop
     Next
+    Local $bCanceled = $g_bViewAppsCancel
+    _ViewAppsSetBusy(False)
 
-    appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.download_batch_done", "Downloaded all selected applications successfully") & " (" & $iDownloaded & "/" & $iSelectedCount & ")")
+    Local $sResult = $bCanceled ? i18nGet("apps.status.download_canceled", "Download canceled") : i18nGet("apps.status.download_batch_done", "Downloaded all selected applications successfully")
+    appSetStatus(i18nGet("status.title", "Status: ") & $sResult & " (" & $iDownloaded & "/" & $iSelectedCount & ")")
 EndFunc
 
 Func _ViewAppsUpdateManifest()
@@ -460,54 +407,20 @@ Func viewAppsApplyLang()
     Local $aApps = dataLoadCsv("apps.csv")
     If IsArray($aApps) Then
         For $j = 1 To UBound($aApps, 1) - 1
-            Local $sDesc = _AppsGetAppDesc($aApps[$j][0], $aApps[$j][2])
+            Local $sDesc = i18nGet("apps.desc." & $aApps[$j][0], $aApps[$j][2])
             _GUICtrlListView_SetItemText($hViewAppsTable, $j - 1, $sDesc, 1)
         Next
     EndIf
 
-    If $g_hCurrentView = $hViewApps Then
-        GUICtrlSetData($a_idToolBarBtn[0], i18nGet("reset.btn.title", "Reset"))
-        GUICtrlSetTip($a_idToolBarBtn[0], i18nGet("apps.btn.reset.tip", "Deselect all applications for installation"))
-
-        GUICtrlSetData($a_idToolBarBtn[1], i18nGet("download.btn.title", "Download"))
-        GUICtrlSetTip($a_idToolBarBtn[1], i18nGet("apps.toolbar.download.tip", "Download setup files for all selected applications"))
-
-        GUICtrlSetData($a_idToolBarBtn[2], i18nGet("update.btn.title", "Update"))
-        GUICtrlSetTip($a_idToolBarBtn[2], i18nGet("apps.toolbar.update.tip", "Update URLs and check for newer versions across the library"))
-
-        GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.title", "Save"))
-        GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("apps.toolbar.save.tip", "Save application configuration to config.ini"))
-
-        GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.title", "Cancel"))
-        GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
-    EndIf
+    If $g_hCurrentView = $hViewApps Then viewAppsToolBar()
 EndFunc
 
 Func viewAppsToolBar()
-    ; Button Index 0: [Reset]
-    GUICtrlSetData($a_idToolBarBtn[0], i18nGet("reset.btn.title", "Reset"))
-    GUICtrlSetTip($a_idToolBarBtn[0], i18nGet("apps.btn.reset.tip", "Deselect all applications for installation"))
-    GUICtrlSetState($a_idToolBarBtn[0], $GUI_SHOW)
-
-    ; Button Index 1: [Download]
-    GUICtrlSetData($a_idToolBarBtn[1], i18nGet("download.btn.title", "Download"))
-    GUICtrlSetTip($a_idToolBarBtn[1], i18nGet("apps.toolbar.download.tip", "Download setup files for all selected applications"))
-    GUICtrlSetState($a_idToolBarBtn[1], $GUI_SHOW)
-
-    ; Button Index 2: [Update]
-    GUICtrlSetData($a_idToolBarBtn[2], i18nGet("update.btn.title", "Update"))
-    GUICtrlSetTip($a_idToolBarBtn[2], i18nGet("apps.toolbar.update.tip", "Update URLs and check for newer versions across the library"))
-    GUICtrlSetState($a_idToolBarBtn[2], $GUI_SHOW)
-
-    ; Button Index 6: [Save]
-    GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("save.btn.title", "Save"))
-    GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 2], i18nGet("apps.toolbar.save.tip", "Save application configuration to config.ini"))
-    GUICtrlSetState($a_idToolBarBtn[$iToolBarBtnCol - 2], $GUI_SHOW)
-
-    ; Button Index 7: [Cancel]
-    GUICtrlSetData($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.title", "Cancel"))
-    GUICtrlSetTip($a_idToolBarBtn[$iToolBarBtnCol - 1], i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
-    GUICtrlSetState($a_idToolBarBtn[$iToolBarBtnCol - 1], $GUI_SHOW)
+    appToolBarSet(0, i18nGet("reset.btn.title", "Reset"), i18nGet("apps.btn.reset.tip", "Deselect all applications for installation"))
+    appToolBarSet(1, i18nGet("download.btn.title", "Download"), i18nGet("apps.toolbar.download.tip", "Download setup files for all selected applications"))
+    appToolBarSet(2, i18nGet("update.btn.title", "Update"), i18nGet("apps.toolbar.update.tip", "Update URLs and check for newer versions across the library"))
+    appToolBarSet($iToolBarBtnCol - 2, i18nGet("save.btn.title", "Save"), i18nGet("apps.toolbar.save.tip", "Save application configuration to config.ini"))
+    appToolBarSet($iToolBarBtnCol - 1, i18nGet("cancel.btn.title", "Cancel"), i18nGet("cancel.btn.tip", "Discard changes and reload saved configuration"))
 EndFunc
 
 Func viewAppsApplyTheme()

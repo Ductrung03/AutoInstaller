@@ -86,6 +86,7 @@ class I18nManager:
         self.calls = []      # list of (file_path, line_no, key, fallback_str)
         self.key_usage = Counter()
         self.key_locations = defaultdict(list)
+        self.dynamic_prefixes = set()  # i18nGet("prefix." & $var, ...) -> every "prefix.*" key counts as used
         self.load_languages()
         self.scan_workspace_calls()
 
@@ -115,12 +116,15 @@ class I18nManager:
         self.calls.clear()
         self.key_usage.clear()
         self.key_locations.clear()
+        self.dynamic_prefixes.clear()
 
         # Regex pattern matching i18nGet("key", "fallback") or i18nGet("key")
         # Supports single or double quotes for arguments
         pattern = re.compile(
             r'i18nGet\s*\(\s*["\']([^"\']+)["\'](?:\s*,\s*["\'](.*?)["\'])?\s*\)'
         )
+
+        dynamic_pattern = re.compile(r'i18nGet\s*\(\s*"([^"]+\.)"\s*&')
 
         for root, dirs, files in os.walk(self.workspace_root):
             rel_root = Path(root).relative_to(self.workspace_root).as_posix()
@@ -141,6 +145,9 @@ class I18nManager:
                             stripped = line.strip()
                             if stripped.startswith(";") or stripped.startswith("#cs"):
                                 continue
+
+                            for m in dynamic_pattern.finditer(line):
+                                self.dynamic_prefixes.add(m.group(1))
 
                             for m in pattern.finditer(line):
                                 key = m.group(1)
@@ -184,7 +191,8 @@ class I18nManager:
         used_keys = set(self.key_usage.keys())
         unused = {}
         for code, data in self.lang_data.items():
-            diff = set(data.keys()) - used_keys
+            diff = {k for k in data.keys() - used_keys
+                    if not k.startswith(tuple(self.dynamic_prefixes))}
             if diff:
                 unused[code] = diff
         return unused
