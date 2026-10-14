@@ -8,7 +8,7 @@
 `AutoInstaller` is a comprehensive automation solution for a **fresh Windows 11 installation** with third-party apps, drivers, and configurations.
 
 ---
-## **🚨IMPORTANT:** This `main` branch is under a large refactor. It is *not completed* and definitely *not working*, please visit the `dev` branch temporarily for the last stable version. Thank you.
+## **🚨IMPORTANT:** The `main` branch (v0.2.0) now runs from the USB drive to a finished PC and was tested in a VMware virtual machine; testing on real hardware is still pending. The previous script-based version is on the `dev` branch.
 
 ## 📖 TABLE OF CONTENTS
 
@@ -77,7 +77,20 @@ Your machine, *your own personalized Windows*, softwares and configuration in yo
 
 ## <a id="project-structure"></a>📁 PROJECT STRUCTURE
 
-**🏗️ Underconstruction...**
+```text
+AutoInstaller/
+├── AutoInstaller.au3        GUI (views, modules, assets under gui/)
+├── run.au3                  run.exe: apps -> Windows configuration -> drivers -> report, on the installed PC
+├── config.ini               which of those steps run
+├── autoinstaller.marker     lets run.exe and the scripts find this folder on any drive
+├── apps/                    applications: config.ini, download.au3, run.au3, <App>/install.au3 mini-installers
+├── drivers/                 install-drivers.ps1 (SDIO or Windows Update), sdio/ for your SDIO files
+├── confwin/                 configure-windows.ps1 and its config.ini
+├── report/                  report.ps1 -> C:\AutoInstaller\report.md
+├── unattend/                sample.xml, AutoInstaller.xml, Manual.xml
+├── tools/                   dev tools, Ventoy configuration/theme and extract.ps1
+└── docs/                    previews
+```
 
 <br clear="left"/>
 
@@ -85,19 +98,24 @@ Your machine, *your own personalized Windows*, softwares and configuration in yo
 
 ## <a id="getting-start"></a>🚀 GETTING START
 
-**🏗️ Underconstruction...**
-
 ### <a id="requirements"></a>📋 REQUIREMENTS
 
-**🏗️ Underconstruction...**
+- Windows with [AutoIt3](https://www.autoitscript.com/site/autoit/downloads/) (to run the GUI and to compile `run.exe`) and PowerShell 5.1.
+- A USB drive with [Ventoy](https://www.ventoy.net/) installed, and a Windows 11 ISO.
+- Optional: SDIO files in `drivers/sdio/`, your own `rarreg.key` for WinRAR.
 
 ### <a id="step-by-step"></a>🛠️ STEP-BY-STEP
 
-**🏗️ Underconstruction...**
+1. Start the GUI: `AutoIt3_x64.exe AutoInstaller.au3` (or the VS Code task *AutoInstaller: Run*).
+2. **Unattend**: edition, language, disks, accounts, privacy, bloatware; **Save**.
+3. **Apps**: tick applications, **Download** their setup files; **Save**. **Configure** and **Drivers**: adjust and **Save**.
+4. Copy the Windows 11 ISO to `\Windows\Windows11\w11.iso` on the Ventoy USB drive.
+5. **Extract**: pick the USB drive, press *Dry run* to review, then *Copy to USB*.
+6. Boot the target PC from the USB drive, choose *Windows 11* and press Enter. Windows installs unattended; after the first logon a console window installs the applications, configures Windows and installs drivers. The report is saved as `C:\AutoInstaller\report.md`.
 
 ### <a id="verification"></a>✅ VERIFICATION
 
-**🏗️ Underconstruction...**
+Check `C:\AutoInstaller\report.md` and the logs next to it (`apps.log`, `confwin.log`, `drivers.log`, `run.log`).
 
 <br clear="left"/>
 

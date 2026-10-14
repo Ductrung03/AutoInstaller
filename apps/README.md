@@ -11,40 +11,65 @@ This directory hosts third-party software installers and execution scripts for *
 
 ---
 
+## How applications are installed
+
+```
+GUI (Apps view)  ->  apps/config.ini   install=true / shortcut=true per application
+                     apps/download.au3 downloads each setup file into apps/<App>/<setup_file>
+run.exe --full   ->  apps/run.au3      runs apps/<App>/install.exe, at most `max_threads` at a time
+```
+
+`apps/config.ini` is the single source of truth. `[Configuration]` holds `max_iteration` (attempts per
+application), `max_threads`, `timeout_minutes` (an installer running longer is stopped) and `log_path`.
+Each `[<App>]` section holds `setup_file`, `url`, `version`, `install`, `shortcut` and an optional
+`priority` (higher starts first, so heavy installers overlap with small ones).
+
+The runner retries a failed installer up to `max_iteration` times, never retries a missing setup file,
+and starts an installer again later (without using an attempt) when Windows Installer is busy (exit
+code `1618`). Every application gets one structured line in `apps.log` that the report reads:
+`[APP] index=N; name=<App>; status=installed|already-installed|failed|disabled; detail=...`.
+
 ## Mini-Installer Interface Standard (`install.au3`)
 
-Every mini-installer adheres to a standardized parameter contract and exit code scheme:
+Every `apps/<App>/install.au3` includes `apps/lib.au3`, which reads the command line and provides
+`_Log()`. A mini-installer only contains what is specific to its application: how to detect it, how to
+install it silently and how to create its shortcut.
 
 ### Parameters
 | Position | Variable | Description | Default Fallback |
 | :---: | :--- | :--- | :--- |
-| `$CmdLine[1]` | `$g_sSetupFilename` | Vendor setup filename or absolute/relative path | Pre-defined per application (e.g. `7z.exe`) |
-| `$CmdLine[2]` | `$g_bShortcut` | `"true"` to create Public Desktop shortcut, `"false"` to skip | `False` |
-| `$CmdLine[3]` | `$g_bClean` | Cleanup flag (consumed by Font installer) | `False` |
-| `$CmdLine[4]` | `$g_sLogPath` | Destination log file | `C:\Auto-installer\install-apps.log` |
-
-### Path Resolution
-Mini-installers support both local script-relative binaries and caller-supplied paths:
-```autoit
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
-```
+| `$CmdLine[1]` | `$g_sSetupFilename` | Setup file name (looked up next to `install.exe`) or a full path | Pre-defined per application (e.g. `7z.exe`) |
+| `$CmdLine[2]` | `$g_bShortcut` | `"true"` to create the Public Desktop shortcut | `False` |
+| `$CmdLine[3]` | | Clean flag (used by the Font installer only) | `false` |
+| `$CmdLine[4]` | `$g_sLogPath` | Destination log file | `C:\AutoInstaller\apps.log` |
 
 ### Exit Codes
 | Exit Code | Meaning |
 | :---: | :--- |
 | `0` | Success (application installed and verified) |
 | `10` | Already installed (pre-existing installation detected, shortcut refreshed) |
-| `20` | Setup file missing (`$g_sSetupPath` not found on disk) |
+| `20` | Setup file missing (not retried) |
 | `21` | Execution error (`RunWait` failed with an AutoIt error) |
 | `22` | Verification timeout (application installation not verified within timeout window) |
-| Non-zero | Vendor installer exit code |
+| `1618` | Windows Installer is busy: the runner starts the installer again later |
+| Other | Vendor installer exit code |
 
 ### Logging Format
 Logs are appended to `$g_sLogPath` in UTF-8 without BOM:
 ```text
 [YYYY-MM-DD HH:MM:SS] [AppName] <Message>
 ```
+
+### Building
+`run.exe` runs the compiled `install.exe` of each application (`tools\AutoInstaller\build.ps1` compiles them
+all; the Extract view and `tools\Ventoy\extract.ps1` do it for you). When running from source it falls back to
+`AutoIt3 install.au3`.
+
+### Special setup files
+- **MicrosoftOffice**: `setup_file` is the Office Deployment Tool package; the installer unpacks `setup.exe` from it and runs `/configure full_en.xml` (other ODT configurations are in the same folder).
+- **Unikey**: the download is a `.zip`; `download.au3` unpacks it and keeps the single `.exe`.
+- **WinRAR**: put your own `rarreg.key` next to `install.exe` (see `rarreg.key.example`).
+- **Fonts**: put the font files next to `install.exe`.
 
 ---
 
@@ -58,7 +83,7 @@ Logs are appended to `$g_sLogPath` in UTF-8 without BOM:
 | 3 | **Docker** | Development | `DockerDesktopInstaller.exe`| Skeleton Template | `Docker Desktop.lnk` |
 | 4 | **Fonts** | Utility | `Fonts/` | Imported | *None* |
 | 5 | **Git** | Development | `git.exe` | Skeleton Template | `Git Bash.lnk` |
-| 6 | **GoogleChrome** | Browser | `chrome-standalone.exe` | Imported | `Google Chrome.lnk` |
+| 6 | **GoogleChrome** | Browser | `chrome-standalone.msi` | Imported | `Google Chrome.lnk` |
 | 7 | **Java** | Environment | `java.exe` | Imported | `Java Web Start.lnk` |
 | 8 | **Kaspersky** | Antivirus | `kaspersky.exe` | Imported | `Kaspersky.lnk` |
 | 9 | **LibreOffice** | Office | `libreoffice.msi` | Imported | `LibreOffice.lnk` |
