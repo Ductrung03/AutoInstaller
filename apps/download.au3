@@ -16,13 +16,9 @@
 ; Path Resolvers
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+; The apps folder: .\apps when included from the GUI or the root run.au3, the script folder when run on its own
 Func downloadGetAppsDir()
-    If FileExists(@ScriptDir & "\config.ini") And FileExists(@ScriptDir & "\install.au3") Then
-        Return @ScriptDir
-    ElseIf FileExists(@ScriptDir & "\apps\config.ini") Then
-        Return @ScriptDir & "\apps"
-    EndIf
-    Return @ScriptDir & "\apps"
+    Return FileExists(@ScriptDir & "\apps\config.ini") ? @ScriptDir & "\apps" : @ScriptDir
 EndFunc
 
 Func downloadGetConfigPath()
@@ -69,7 +65,32 @@ Func downloadGetAppVersion($sAppId)
     Return "Unknown"
 EndFunc
 
-Func downloadApp($sAppId, $bOverwrite = True, $hProgressCallback = 0)
+; Move a finished download into place. A .zip URL for a non-zip setup file (UniKey) is unpacked and
+; its single .exe becomes the setup file.
+Func _downloadInstallFile($sDownloaded, $sDestPath, $sUrl)
+    If Not StringRegExp($sUrl, '(?i)\.zip(?:\?.*)?$') Or StringRegExp($sDestPath, '(?i)\.zip$') Then
+        Return FileMove($sDownloaded, $sDestPath, $FC_OVERWRITE)
+    EndIf
+
+    Local $sTmp = @TempDir & "\AutoInstaller-unzip-" & @MSEC & @SEC
+    DirCreate($sTmp)
+    RunWait(@ComSpec & ' /c tar -xf "' & $sDownloaded & '" -C "' & $sTmp & '"', "", @SW_HIDE)
+    FileDelete($sDownloaded)
+
+    Local $sExe = ""
+    Local $hFind = FileFindFirstFile($sTmp & "\*.exe")
+    If $hFind <> -1 Then
+        $sExe = FileFindNextFile($hFind)
+        FileClose($hFind)
+    EndIf
+    Local $bOk = ($sExe <> "") And FileMove($sTmp & "\" & $sExe, $sDestPath, $FC_OVERWRITE)
+    DirRemove($sTmp, 1)
+    Return $bOk
+EndFunc
+
+; Download the setup file of one application into apps\<App>\. A callback returning True cancels the download.
+; The file is written under a temporary name so a failed or canceled download never replaces a good setup file.
+Func downloadApp($sAppId, $bOverwrite = True, $hProgressCallback = "")
     Local $sConfig = downloadGetConfigPath()
     Local $sUrl = IniRead($sConfig, $sAppId, "url", "")
     Local $sSetupFile = IniRead($sConfig, $sAppId, "setup_file", "")
@@ -81,12 +102,12 @@ Func downloadApp($sAppId, $bOverwrite = True, $hProgressCallback = 0)
 
     Local $sDestPath = $sAppDir & "\" & $sSetupFile
     If FileExists($sDestPath) And Not $bOverwrite Then
-        If $hProgressCallback <> 0 Then Call($hProgressCallback, 100, 1, 1)
+        If $hProgressCallback <> "" Then Call($hProgressCallback, 100, 1, 1)
         Return True
     EndIf
 
-    ; Start background non-blocking download
-    Local $hDownload = InetGet($sUrl, $sDestPath, BitOR($INET_FORCERELOAD, $INET_DOWNLOADBACKGROUND), 1)
+    Local $sPart = $sDestPath & ".part"
+    Local $hDownload = InetGet($sUrl, $sPart, BitOR($INET_FORCERELOAD, $INET_DOWNLOADBACKGROUND), 1)
     If @error Or $hDownload = 0 Then Return False
 
     Local $iPercent = 0
@@ -101,21 +122,25 @@ Func downloadApp($sAppId, $bOverwrite = True, $hProgressCallback = 0)
             $iPercent = 0
         EndIf
 
-        If $hProgressCallback <> 0 Then Call($hProgressCallback, $iPercent, $iBytes, $iSize)
+        If $hProgressCallback <> "" And Call($hProgressCallback, $iPercent, $iBytes, $iSize) Then
+            InetClose($hDownload)
+            FileDelete($sPart)
+            Return False
+        EndIf
         Sleep(50)
     WEnd
 
     Local $bSuccess = InetGetInfo($hDownload, $INET_DOWNLOADSUCCESS)
     InetClose($hDownload)
 
-    If $bSuccess And FileExists($sDestPath) And FileGetSize($sDestPath) > 0 Then
-        If $hProgressCallback <> 0 Then Call($hProgressCallback, 100, FileGetSize($sDestPath), FileGetSize($sDestPath))
+    If $bSuccess And FileGetSize($sPart) > 0 And _downloadInstallFile($sPart, $sDestPath, $sUrl) Then
+        If $hProgressCallback <> "" Then Call($hProgressCallback, 100, FileGetSize($sDestPath), FileGetSize($sDestPath))
         Return True
-    Else
-        If FileExists($sDestPath) Then FileDelete($sDestPath)
-        If $hProgressCallback <> 0 Then Call($hProgressCallback, 0, 0, 0)
-        Return False
     EndIf
+
+    FileDelete($sPart)
+    If $hProgressCallback <> "" Then Call($hProgressCallback, 0, 0, 0)
+    Return False
 EndFunc
 
 Func downloadUpdateManifest($sManifestContent = "")
@@ -175,6 +200,7 @@ EndFunc
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 If @ScriptName = "download.au3" Then
+    Local $iDownloadFailed = 0
     If $CmdLine[0] >= 1 Then
         Local $sTarget = StringLower($CmdLine[1])
         If $sTarget = "update" Then
@@ -187,12 +213,19 @@ If @ScriptName = "download.au3" Then
                 For $i = 1 To $aSections[0]
                     If $aSections[$i] = "Configuration" Then ContinueLoop
                     ConsoleWrite("Downloading " & $aSections[$i] & "..." & @CRLF)
-                    downloadApp($aSections[$i], True)
+                    If Not downloadApp($aSections[$i], True) Then
+                        ConsoleWrite("  FAILED: " & $aSections[$i] & @CRLF)
+                        $iDownloadFailed += 1
+                    EndIf
                 Next
             EndIf
         Else
             ConsoleWrite("Downloading " & $CmdLine[1] & "..." & @CRLF)
-            downloadApp($CmdLine[1], True)
+            If Not downloadApp($CmdLine[1], True) Then
+                ConsoleWrite("  FAILED: " & $CmdLine[1] & @CRLF)
+                $iDownloadFailed += 1
+            EndIf
         EndIf
     EndIf
+    Exit ($iDownloadFailed > 0 ? 1 : 0)
 EndIf

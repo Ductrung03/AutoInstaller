@@ -1,0 +1,1 @@
+AutoInstaller software root marker. run.exe, the unattend FirstLogon command and the PowerShell scripts look for this file; do not delete it.

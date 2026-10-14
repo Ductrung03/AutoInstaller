@@ -31,12 +31,7 @@
 						<CreatePartition wcm:action="add">
 							<Order>3</Order>
 							<Type>Primary</Type>
-							<Size>102400</Size>
-						</CreatePartition>
-						<CreatePartition wcm:action="add">
-							<Order>4</Order>
-							<Type>Recovery</Type>
-							<Size>1024</Size>
+							<Extend>true</Extend>
 						</CreatePartition>
 					</CreatePartitions>
 					<ModifyPartitions>
@@ -55,12 +50,6 @@
 							<PartitionID>3</PartitionID>
 							<Label>Windows</Label>
 							<Letter>C</Letter>
-							<Format>NTFS</Format>
-						</ModifyPartition>
-						<ModifyPartition wcm:action="add">
-							<Order>4</Order>
-							<PartitionID>4</PartitionID>
-							<Label>Recovery</Label>
 							<Format>NTFS</Format>
 						</ModifyPartition>
 					</ModifyPartitions>
@@ -203,7 +192,7 @@
 				</SynchronousCommand>
 				<SynchronousCommand wcm:action="add">
 					<Order>3</Order>
-					<CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$marker='aea541d7f9574587656dc5125116e548.md5'; $root=Get-PSDrive -PSProvider FileSystem | ForEach-Object { if (Test-Path -LiteralPath (Join-Path $_.Root $marker)) { $_.Root.TrimEnd('\') } } | Select-Object -First 1; if ($root) { Start-Process -FilePath (Join-Path $root 'run.exe') -ArgumentList '--full' -WorkingDirectory $root -Wait } else { exit 2 }"</CommandLine>
+					<CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$m='autoinstaller.marker'; $root=Get-PSDrive -PSProvider FileSystem | ForEach-Object { $d=Join-Path $_.Root 'AutoInstaller'; if (Test-Path -LiteralPath (Join-Path $d $m)) { $d } } | Select-Object -First 1; if ($root) { Start-Process -FilePath (Join-Path $root 'run.exe') -ArgumentList '--full' -WorkingDirectory $root } else { New-Item -ItemType Directory -Force -Path 'C:\AutoInstaller' | Out-Null; Add-Content -LiteralPath 'C:\AutoInstaller\run.log' -Value ('[{0}] [ERROR] AutoInstaller marker not found on any drive' -f (Get-Date)); exit 2 }"</CommandLine>
 					<Description>Install drivers, configured applications, and generate the report</Description>
 				</SynchronousCommand>
 			</FirstLogonCommands>

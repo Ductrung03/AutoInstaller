@@ -14,43 +14,20 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; WinRAR installer.
-; $CmdLine[1] = setup filename (e.g. "winrar-723.exe")
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")
 ;
 ; Post-install: copies rarreg.key from @ScriptDir into the WinRAR installation
 ; directory to apply the bundled license.
 
-Global $g_sSetupFilename = "winrar.exe"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
+appInit("WinRAR", "winrar.exe")
 Global Const $g_sLicKeyPath = @ScriptDir & "\rarreg.key"
 
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -97,10 +74,6 @@ Exit 22
 ; Helper Functions
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
 Func _IsWinRARInstalled()
     Local $sPath = RegRead("HKLM64\SOFTWARE\WinRAR", "exe64")
     If Not @error And FileExists($sPath) Then Return True
@@ -112,7 +85,14 @@ EndFunc
 Func _WaitForWinRAR($iTimeoutSeconds)
     Local $hTimer = TimerInit()
     While TimerDiff($hTimer) < $iTimeoutSeconds * 1000
-        If _IsWinRARInstalled() Then Return True
+        If _IsWinRARInstalled() Then
+            ; The setup keeps running helper programs for a few seconds after it returns and they
+            ; remove a desktop shortcut created in the meantime: wait for them
+            While TimerDiff($hTimer) < $iTimeoutSeconds * 1000 And (ProcessExists("Uninstall.exe") Or ProcessExists("RarExtInstaller.exe"))
+                Sleep(500)
+            WEnd
+            Return True
+        EndIf
         Sleep(1000)
     WEnd
     Return False
@@ -139,21 +119,18 @@ Func _CreateDesktopShortcut()
     If Not $g_bShortcut Then Return
     Local $sTarget = RegRead("HKLM64\SOFTWARE\WinRAR", "exe64")
     If @error Or $sTarget = "" Then $sTarget = @ProgramFilesDir & "\WinRAR\WinRAR.exe"
-    If Not FileExists($sTarget) Then Return
+    If Not FileExists($sTarget) Then
+        _Log("WARN: Shortcut skipped, WinRAR.exe not found: " & $sTarget)
+        Return
+    EndIf
     Local $iSlash = StringInStr($sTarget, "\", 0, -1)
     Local $sDir = StringLeft($sTarget, $iSlash - 1)
     Local $sLink = "C:\Users\Public\Desktop\WinRAR.lnk"
     If FileExists($sLink) Then Return
     FileCreateShortcut($sTarget, $sLink, $sDir, "", "WinRAR", $sTarget, "", 0, @SW_SHOW)
-EndFunc
-
-
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [" & StringReplace($g_sSetupFilename, ".exe", "") & "] " & $sMsg)
-        FileClose($hLog)
+    If FileExists($sLink) Then
+        _Log("INFO: Created WinRAR shortcut on Public Desktop.")
+    Else
+        _Log("WARN: Could not create the WinRAR shortcut (AutoIt error " & @error & ").")
     EndIf
 EndFunc

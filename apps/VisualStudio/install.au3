@@ -14,41 +14,17 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; Generic Visual Studio installer.
-; $CmdLine[1] = setup filename or path (e.g. "vs_community.exe", "vs.exe") [optional, fallback "vs_community.exe"]
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")                     [optional, fallback false]
-; $CmdLine[4] = log path                                                   [optional, fallback "C:\AutoInstaller\apps.log"]
 
-Global $g_sSetupFilename = "vs_community.exe"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
+appInit("VisualStudio", "vs_community.exe")
 
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
 
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -91,10 +67,6 @@ EndIf
 
 _Log("ERROR: Installation validation timed out.")
 Exit 22
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Helper Functions
@@ -146,15 +118,5 @@ Func _CreateDesktopShortcut()
         If Not FileExists($sLink) Then
             FileCreateShortcut($sDevenv, $sLink, StringLeft($sDevenv, StringInStr($sDevenv, "\", 0, -1) - 1), "", "Visual Studio 2022", $sDevenv, "", 0, @SW_SHOW)
         EndIf
-    EndIf
-EndFunc
-
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [VisualStudio] " & $sMsg)
-        FileClose($hLog)
     EndIf
 EndFunc

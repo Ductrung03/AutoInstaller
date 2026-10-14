@@ -14,41 +14,16 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-; Generic VS Code installer (Inno Setup).
-; $CmdLine[1] = setup filename (e.g. "vscode-1.132.0.exe")
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")
 ;
 ; Installed system-wide for all users. Does NOT launch after install.
 
-Global $g_sSetupFilename = "vscode.exe"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
-
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+appInit("VSCode", "vscode.exe")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -90,10 +65,6 @@ EndIf
 
 _Log("ERROR: VS Code installation validation timed out.")
 Exit 22
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Helper Functions
@@ -146,13 +117,4 @@ Func _LogInnoFile($sInnoPath, $sTag)
     EndIf
     FileClose($hInno)
     FileDelete($sInnoPath)
-EndFunc
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [VSCode] " & $sMsg)
-        FileClose($hLog)
-    EndIf
 EndFunc

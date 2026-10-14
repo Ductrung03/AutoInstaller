@@ -28,7 +28,7 @@
     },
     "GoogleChrome": {
       "version": "129.0.6668.101",
-      "url": "https://dl.google.com/chrome/install/standalone/service/ChromeStandaloneSetup64.exe"
+      "url": "https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi"
     },
     "Java": {
       "version": "8u411",
@@ -39,8 +39,8 @@
       "url": "https://dm.kaspersky-labs.com/en/Kaspersky4Win/21.18.5.438/startup.exe"
     },
     "LibreOffice": {
-      "version": "24.8.2",
-      "url": "https://download.documentfoundation.org/libreoffice/stable/24.8.2/win/x86_64/LibreOffice_24.8.2_Win_x86-64.msi"
+      "version": "26.8.1",
+      "url": "https://download.documentfoundation.org/libreoffice/stable/26.8.1/win/x86_64/LibreOffice_26.8.1_Win_x86-64.msi"
     },
     "MicrosoftOffice": {
       "version": "2024",
@@ -100,7 +100,7 @@
     },
     "VisualStudio": {
       "version": "2022",
-      "url": "https://c2rsetup.office.com/windows/installer/vs_community.exe"
+      "url": "https://aka.ms/vs/17/release/vs_community.exe"
     },
     "VLC": {
       "version": "3.0.21",
@@ -123,8 +123,8 @@
       "url": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
     },
     "Zalo": {
-      "version": "24.9.1",
-      "url": "https://res-download-pc-te-vn.zalo.me/pc/download/ZaloSetup.exe"
+      "version": "26.10.11",
+      "url": "https://res-zaloapp-aka-jpt.zdn.vn/win/ZaloSetup-26.10.11.exe"
     }
   }
 }

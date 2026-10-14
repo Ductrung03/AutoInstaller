@@ -14,44 +14,20 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; Office 2024 installer (ODT-based).
-; $CmdLine[1] = setup filename (e.g. "office2024.exe")  [optional, fallback "office2024.exe"]
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")   [optional, fallback false]
-; $CmdLine[4] = log path                                 [optional, fallback "C:\AutoInstaller\apps.log"]
 ;
 ; Detection: dynamically resolves Office root from ClickToRun registry configuration
 ; and verifies presence of core Office executables across 64-bit and 32-bit install paths.
 
-Global $g_sSetupFilename = "office2024.exe"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
+appInit("MicrosoftOffice", "office2024.exe")
 Global Const $g_sXmlPath   = @ScriptDir & "\full_en.xml"
 
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -75,7 +51,7 @@ If _IsOffice2024Installed() Then
 EndIf
 
 _Log("INFO: Starting Office 2024 installation via ODT...")
-Local $sCmd = '"' & $g_sSetupPath & '" /configure "' & $g_sXmlPath & '"'
+Local $sCmd = '"' & _ResolveOdtSetup() & '" /configure "' & $g_sXmlPath & '"'
 Local $iExitCode = RunWait($sCmd, @ScriptDir, @SW_HIDE)
 _Log("INFO: Installer finished with exit code: " & $iExitCode)
 If @error Then
@@ -94,16 +70,32 @@ If _WaitForOffice2024(60) Then
     _CreateDesktopShortcuts()
     Exit 0
 EndIf
-_CreateDesktopShortcuts()
-Exit 0
+_Log("ERROR: ODT finished but Office 2024 was not detected within 60 seconds.")
+Exit 22
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Helper Functions
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; The Office Deployment Tool is downloaded as a self-extracting package: unpack its setup.exe when
+; the file is that package (it advertises "/extract:path"), otherwise use the file as it is
+Func _ResolveOdtSetup()
+    Local $hFile = FileOpen($g_sSetupPath, BitOR($FO_READ, $FO_BINARY))
+    If $hFile = -1 Then Return $g_sSetupPath
+    Local $sText = BinaryToString(FileRead($hFile), 2)
+    FileClose($hFile)
+    If Not StringInStr($sText, "/extract:path", 1) Then Return $g_sSetupPath
+
+    Local $sDir = @TempDir & "\AutoInstaller-ODT"
+    DirCreate($sDir)
+    RunWait('"' & $g_sSetupPath & '" /quiet /extract:"' & $sDir & '"', @ScriptDir, @SW_HIDE)
+    If FileExists($sDir & "\setup.exe") Then
+        _Log("INFO: Extracted the Office Deployment Tool to " & $sDir)
+        Return $sDir & "\setup.exe"
+    EndIf
+    _Log("WARN: Could not extract setup.exe from the Office Deployment Tool package.")
+    Return $g_sSetupPath
+EndFunc
 
 Func _GetOffice16Dir()
     Local $aRoots[2] = ["HKLM64", "HKLM"]
@@ -184,14 +176,4 @@ Func _CreateDesktopShortcuts()
             FileCreateShortcut($sExe, $sLink, $sOffice16, "", $aApps[$i][1], $sExe, "", 0, @SW_SHOW)
         EndIf
     Next
-EndFunc
-
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [" & StringReplace($g_sSetupFilename, ".exe", "") & "] " & $sMsg)
-        FileClose($hLog)
-    EndIf
 EndFunc

@@ -14,39 +14,15 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; LibreOffice MSI installer.
-; $CmdLine[1] = setup filename (e.g. "libreoffice-26.2.5.msi")
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")
 
-Global $g_sSetupFilename = "libreoffice.msi"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
-
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+appInit("LibreOffice", "libreoffice.msi")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -89,10 +65,6 @@ Exit 22
 ; Helper Functions
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
 Func _IsLibreOfficeInstalled()
     If FileExists(@ProgramFilesDir & "\LibreOffice\program\soffice.exe") Then Return True
     Local $sPath = RegRead("HKLM64\SOFTWARE\LibreOffice\UNO\InstallPath", "")
@@ -115,15 +87,4 @@ Func _CreateDesktopShortcut()
     Local $sLink = "C:\Users\Public\Desktop\LibreOffice.lnk"
     If FileExists($sLink) Then Return
     FileCreateShortcut($sTarget, $sLink, @ProgramFilesDir & "\LibreOffice\program", "", "LibreOffice", $sTarget, "", 0, @SW_SHOW)
-EndFunc
-
-
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [" & StringReplace($g_sSetupFilename, ".exe", "") & "] " & $sMsg)
-        FileClose($hLog)
-    EndIf
 EndFunc

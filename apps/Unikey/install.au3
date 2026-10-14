@@ -14,30 +14,14 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; UniKey Vietnamese keyboard input method installer.
-; $CmdLine[1] = setup filename (e.g. "unikey-4.6RC2.exe")
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")
 ;
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -49,18 +33,11 @@
 ;   2. Copy the exe from @ScriptDir into that directory
 ;   3. Register a run-at-startup entry so UniKey loads automatically
 
-Global $g_sSetupFilename = "unikey.exe"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
+appInit("Unikey", "unikey.exe")
 
 Global Const $g_sInstallDir  = @ProgramFilesDir & "\UniKey"
-Global Const $g_sInstallExe  = $g_sInstallDir & "\" & ($CmdLine[0] >= 1 ? $CmdLine[1] : "unikey.exe")
+Global Const $g_sInstallExe  = $g_sInstallDir & "\" & $g_sSetupFilename
 
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
 
 If Not FileExists($g_sSetupPath) Then
     _Log("ERROR: Setup file not found: " & $g_sSetupPath)
@@ -79,11 +56,18 @@ If Not DirCreate($g_sInstallDir) Then Exit 21
 If Not FileCopy($g_sSetupPath, $g_sInstallExe, 1) Then Exit 22
 
 _Log("INFO: Running Unikey to initialize defaults...")
+Local $sExeName = StringTrimLeft($g_sInstallExe, StringInStr($g_sInstallExe, "\", 0, -1))
 Run('"' & $g_sInstallExe & '"', $g_sInstallDir, @SW_HIDE)
+; On a busy PC the first start can take longer than a fixed pause: wait until it is running, otherwise it
+; would start after the "terminate" step below and collide with the restart
+Local $iStartWait = 0
+While Not ProcessExists($sExeName) And $iStartWait < 40
+    Sleep(500)
+    $iStartWait += 1
+WEnd
 Sleep(2000)
 
 _Log("INFO: Terminating Unikey...")
-Local $sExeName = StringTrimLeft($g_sInstallExe, StringInStr($g_sInstallExe, "\", 0, -1))
 While ProcessExists($sExeName)
     ProcessClose($sExeName)
     Sleep(500)
@@ -115,13 +99,10 @@ RegWrite("HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "UniKeyNT", "REG_
 
 _Log("INFO: Restarting Unikey with new settings...")
 Run('"' & $g_sInstallExe & '"', $g_sInstallDir, @SW_HIDE)
+_DismissAlreadyRunningWarning()
 
 _CreateDesktopShortcut()
 Exit 0
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Helper Functions
@@ -132,21 +113,25 @@ Func _IsUniKeyInstalled()
     Return FileExists($g_sInstallExe) Or (FileFindFirstFile($g_sInstallDir & "\unikey*.exe") <> -1)
 EndFunc
 
+; A second start while an instance is still alive shows "A previous instance of UniKey is already running":
+; close that box so it does not wait on the desktop (the running instance is the one we want anyway)
+Func _DismissAlreadyRunningWarning()
+    Local $hTimer = TimerInit()
+    While TimerDiff($hTimer) < 5000
+        Local $hWin = WinGetHandle("[CLASS:#32770]", "previous instance of UniKey")
+        If Not @error Then
+            _Log("WARN: UniKey reported a previous instance; closing the message box.")
+            ControlClick($hWin, "", "[CLASS:Button; INSTANCE:1]")
+            ExitLoop
+        EndIf
+        Sleep(250)
+    WEnd
+EndFunc
+
 Func _CreateDesktopShortcut()
     If Not $g_bShortcut Then Return
     If Not FileExists($g_sInstallExe) Then Return
     Local $sLink = "C:\Users\Public\Desktop\UniKey.lnk"
     If FileExists($sLink) Then Return
     FileCreateShortcut($g_sInstallExe, $sLink, $g_sInstallDir, "", "UniKey", $g_sInstallExe, "", 0, @SW_SHOW)
-EndFunc
-
-
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [" & StringReplace($g_sSetupFilename, ".exe", "") & "] " & $sMsg)
-        FileClose($hLog)
-    EndIf
 EndFunc

@@ -14,40 +14,13 @@
 
 #include <AutoItConstants.au3>
 #include <FileConstants.au3>
+#include "../lib.au3"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Configuration & Parameters
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Includes
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-#include <AutoItConstants.au3>
-#include <FileConstants.au3>
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Configuration & Parameters
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-; Generic Chrome standalone installer (EXE and MSI support).
-; $CmdLine[1] = setup filename (e.g. "chrome-standalone.exe", "GoogleChromeStandaloneEnterprise64.msi") [optional, fallback "chrome-standalone.exe"]
-; $CmdLine[2] = desktop shortcut flag ("true"/"false")                                                  [optional, fallback false]
-; $CmdLine[4] = log path                                                                                [optional, fallback "C:\AutoInstaller\apps.log"]
-
-Global $g_sSetupFilename = "chrome-standalone.exe"
-If $CmdLine[0] >= 1 Then $g_sSetupFilename = $CmdLine[1]
-Global $g_sSetupPath = @ScriptDir & "\" & $g_sSetupFilename
-If FileExists($g_sSetupFilename) Then $g_sSetupPath = $g_sSetupFilename
-
-Global $g_bShortcut = False
-Global $g_sLogPath = "C:\AutoInstaller\apps.log"
-If $CmdLine[0] >= 4 Then $g_sLogPath = $CmdLine[4]
-If $CmdLine[0] >= 2 And StringLower($CmdLine[2]) = "true" Then $g_bShortcut = True
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Main Installation Execution
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+appInit("GoogleChrome", "chrome-standalone.msi")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Main Installation Execution
@@ -101,10 +74,6 @@ If _WaitForChrome(120) Then
 EndIf
 _Log("ERROR: Installation validation timed out.")
 Exit 22
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Helper Functions
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Helper Functions
@@ -172,16 +141,5 @@ Func _CreateDesktopShortcut()
     Local $sLink = "C:\Users\Public\Desktop\Google Chrome.lnk"
     If Not FileExists($sLink) Then
         FileCreateShortcut($sTarget, $sLink, $sDir, "", "Google Chrome", $sTarget, "", 0, @SW_SHOW)
-    EndIf
-EndFunc
-
-Func _Log($sMsg)
-    Local $sDir = StringLeft($g_sLogPath, StringInStr($g_sLogPath, "\", 0, -1) - 1)
-    If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
-    Local $hLog = FileOpen($g_sLogPath, BitOR($FO_APPEND, $FO_UTF8_NOBOM, $FO_CREATEPATH))
-    If $hLog <> -1 Then
-        Local $sTag = StringRegExpReplace($g_sSetupFilename, "\.[^.]+$", "")
-        FileWriteLine($hLog, "[" & @YEAR & "-" & StringFormat("%02d", @MON) & "-" & StringFormat("%02d", @MDAY) & " " & @HOUR & ":" & @MIN & ":" & @SEC & "] [" & $sTag & "] " & $sMsg)
-        FileClose($hLog)
     EndIf
 EndFunc
