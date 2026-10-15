@@ -14,6 +14,10 @@
 *.tar.iso
 *.tar.zip
 
+# Office 2016 offline source (copied from your own package)
+/Office2016/*
+!/Office2016/install.au3
+
 # KEEP
 
 !.gitignore

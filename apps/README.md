@@ -67,6 +67,7 @@ all; the Extract view and `tools\Ventoy\extract.ps1` do it for you). When runnin
 
 ### Special setup files
 - **MicrosoftOffice**: `setup_file` is the Office Deployment Tool package; the installer unpacks `setup.exe` from it and runs `/configure full_en.xml` (other ODT configurations are in the same folder).
+- **Office2016**: installed offline, nothing is downloaded. Copy your own Office 2016 package into `apps/Office2016/` (`bin.exe`, `configuration-x64.xml` and `Office\Data`, an Office Deployment Tool source). The installer sets `SourcePath` in the configuration to its own folder, adds a silent display level and runs `bin.exe /configure`. The package is large and git-ignored.
 - **Unikey**: the download is a `.zip`; `download.au3` unpacks it and keeps the single `.exe`.
 - **WinRAR**: put your own `rarreg.key` next to `install.exe` (see `rarreg.key.example`).
 - **Fonts**: put the font files next to `install.exe`.
@@ -92,6 +93,7 @@ all; the Extract view and `tools\Ventoy\extract.ps1` do it for you). When runnin
 | 12 | **MSYS2** | Development | `msys2.exe` | Skeleton Template | `MSYS2 UCRT64.lnk` |
 | 13 | **Notepad++** | Editor | `notepadpp.exe` | Imported | `Notepad++.lnk` |
 | 14 | **OBS** | Media | `obs.exe` | Imported | `OBS Studio.lnk` |
+| – | **Office2016** | Office | `bin.exe` | Local source | Office Apps (Word, Excel, PPT...) |
 | 15 | **PotPlayer** | Media | `potplayer.exe` | Imported | `PotPlayer 64 bit.lnk` |
 | 16 | **Python** | Environment | `python.exe` | Imported | `IDLE (Python x.y).lnk` |
 | 17 | **qBittorrent** | Torrent | `qbittorrent.exe` | Imported | `qBittorrent.lnk` |
