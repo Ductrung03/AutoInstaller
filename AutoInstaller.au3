@@ -28,6 +28,7 @@
 #include "gui/modules/config.au3"
 #include "gui/modules/i18n.au3"
 #include "gui/modules/theme.au3"
+#include "gui/modules/ui.au3"
 #include "gui/modules/scroll.au3"
 
 ; Compile
@@ -39,18 +40,19 @@
 
 Global Const $rMainIconPath = @ScriptDir & "/gui/assets/icons/AutoInstaller.ico"
 
-Global Const $iMainW = 800
-Global Const $iMainH = 600
-Global Const $iP = $iMainH * 125 / 10000
-Global Const $iNavW = $iMainW * 20 / 100
-Global Const $iNavH = $iMainH * 70 / 100
-Global Const $iStatusBarH = $iMainH * 4 / 100
-Global Const $iBtnH = $iMainH * 100 / 1875
-Global Const $iLblH = $iMainH * 10 / 375
-Global Const $iHeader = 16
+Global Const $iMainW = 980
+Global Const $iMainH = 660
+Global Const $iP = 8
+Global Const $iNavW = 208
+Global Const $iStatusBarH = 24
+Global Const $iBtnH = 32
+Global Const $iLblH = 18
+Global Const $iHeader = 17
 Global Const $iBullet = 12
-Global Const $iPrimary = 8
-Global Const $iSmall = 7
+Global Const $iPrimary = 9
+Global Const $iSmall = 8
+Global Const $iToolBarH = 40
+Global Const $iLogH = 104
 
 Global Const $iNavViewBtnRow = 9
 Global Const $iToolBarBtnCol = 8
@@ -107,32 +109,46 @@ $iW = $iMainW
 $iH = $iMainH
 Global $hMain = GUICreate(i18nGet("main.title", "AutoInstaller - Automate Windows 11 Installation"), $iW, $iH, -1, -1)
 GUISetIcon($rMainIconPath, -1, $hMain)
+GUISetFont(9, 400, 0, $UI_FONT)
 
-; 3. Initialize Navigation Panel
-$iX = $iP
-$iY = $iP
-$iW = $iNavW
-$iH = $iNavH
-Global $hNavGroup = GUICtrlCreateGroup(i18nGet("main.nav.title", "Navigation Panel"), $iX, $iY, $iW, $iH)
-; Navigation View Button
-$iX = $iP * 2
-$iY = $iP * 3
-$iW = $iNavW - $iP * 2
-$iH = $iBtnH
-Global $a_idNavViewBtn[$iNavViewBtnRow]
-For $i = 0 To 6
-    $a_idNavViewBtn[$i] = GUICtrlCreateButton("", $iX, $iY + ($iH + $iP) * $i, $iW, $iH)
+; Layout of the content column (right of the sidebar): the page, the tool bar and the log
+Global Const $iColX = $iNavW + 16
+Global Const $iColW = $iMainW - $iColX - 14
+Global Const $iUsableH = $iMainH - $iStatusBarH
+Global Const $iLogY = $iUsableH - $iP - $iLogH
+Global Const $iToolBarY = $iLogY - $iP - $iToolBarH
+Global Const $iViewY = 14
+Global Const $iViewH = $iToolBarY - $iP - $iViewY
+
+; 3. Sidebar: brand, navigation entries
+Global $idSideBg = GUICtrlCreateLabel("", 0, 0, $iNavW, $iUsableH)
+Global $idSideLogo = GUICtrlCreateIcon($rMainIconPath, -1, 18, 18, 34, 34)
+Global $idSideTitle = GUICtrlCreateLabel("AutoInstaller", 62, 16, $iNavW - 70, 24)
+GUICtrlSetFont($idSideTitle, 13, 700, 0, $UI_FONT)
+Global $idSideSub = GUICtrlCreateLabel("", 62, 40, $iNavW - 70, 16)
+GUICtrlSetFont($idSideSub, 8, 400, 0, $UI_FONT)
+Global $idSideSecSetup = GUICtrlCreateLabel("", 20, 78, $iNavW - 30, 16)
+GUICtrlSetFont($idSideSecSetup, 8, 700, 0, $UI_FONT)
+Global $idSideSecUsb = GUICtrlCreateLabel("", 20, 330, $iNavW - 30, 16)
+GUICtrlSetFont($idSideSecUsb, 8, 700, 0, $UI_FONT)
+
+Global $a_iNavItem[$iNavViewBtnRow]
+Global $a_sNavGlyph[$iNavViewBtnRow] = [ChrW(0xE80F), ChrW(0xE8A5), ChrW(0xE71D), ChrW(0xE950), ChrW(0xE713), ChrW(0xE88E), ChrW(0xE896), ChrW(0xE115), ChrW(0xE897)]
+Global $a_iNavY[$iNavViewBtnRow] = [98, 142, 186, 230, 274, 350, 394, $iUsableH - 12 - 40 * 2 - 4, $iUsableH - 12 - 40]
+For $i = 0 To $iNavViewBtnRow - 1
+    $a_iNavItem[$i] = uiNavItem($a_sNavGlyph[$i], "", 10, $a_iNavY[$i], $iNavW - 20, 40)
 Next
-$a_idNavViewBtn[7] = GUICtrlCreateButton("", $iX, $iNavH - $iBtnH * 2 - $iP * 1, $iW, $iH)
-$a_idNavViewBtn[8] = GUICtrlCreateButton("", $iX, $iNavH - $iBtnH * 1 - $iP * 0, $iW, $iH)
-GUICtrlCreateGroup("", -99, -99, -99, -99)
 
-; 4. Instantiate View
-$a_iPos = ControlGetPos($hMain, "", $hNavGroup)
-$iX = $a_iPos[0] + $a_iPos[2] + $iP
-$iY = $a_iPos[0]
-$iW = $iMainW - $a_iPos[0] - $a_iPos[2] - $iP * 2
-$iH = $a_iPos[3] - $iBtnH - $iP * 4
+; 4. Instantiate View (a thin border line frames the page)
+Global $a_idViewBorder[4]
+$a_idViewBorder[0] = GUICtrlCreateLabel("", $iColX - 1, $iViewY - 1, $iColW + 2, 1)
+$a_idViewBorder[1] = GUICtrlCreateLabel("", $iColX - 1, $iViewY + $iViewH, $iColW + 2, 1)
+$a_idViewBorder[2] = GUICtrlCreateLabel("", $iColX - 1, $iViewY, 1, $iViewH)
+$a_idViewBorder[3] = GUICtrlCreateLabel("", $iColX + $iColW, $iViewY, 1, $iViewH)
+$iX = $iColX
+$iY = $iViewY
+$iW = $iColW
+$iH = $iViewH
 
 Global $hViewport = scrollInitViewport($hMain, $iX, $iY, $iW, $iH)
 
@@ -147,49 +163,32 @@ viewSettingsCreate($hViewport, $iW, $iH)
 viewHelpCreate($hViewport, $iW, $iH)
 GUISwitch($hMain)
 
-; 5. Instantiate Tool Bar
-$iX = $a_iPos[0] + $a_iPos[2] + $iP
-$iY = $a_iPos[3] - $iBtnH - $iP * 2
-$iW = $iMainW - $a_iPos[0] - $a_iPos[2] - $iP * 2
-$iH = $iBtnH + $iP * 3
-Global $hToolBar = GUICtrlCreateGroup(i18nGet("main.tool.title", "Tool Bar"), $iX, $iY, $iW, $iH)
-; Tool Bar Buttons
-$iX = $a_iPos[0] + $a_iPos[2] + $iP * 2
-$iY = $a_iPos[3] - $iBtnH
-$iW = ($iMainW - $a_iPos[0] - $a_iPos[2] - $iP * ($iToolBarBtnCol + 3)) / $iToolBarBtnCol
-$iH = $iBtnH
-For $i = 0 to $iToolBarBtnCol - 1
-    $a_idToolBarBtn[$i] = GUICtrlCreateButton("", $iX + ($iW + $iP) * $i, $iY, $iW, $iH)
+; The view behind each sidebar entry, in the order of the entries
+Global $a_hNavView[$iNavViewBtnRow] = [$hViewHome, $hViewUnattend, $hViewApps, $hViewDrivers, $hViewConfwin, $hViewVentoy, $hViewExtract, $hViewSettings, $hViewHelp]
+Global $a_sNavViewKey[$iNavViewBtnRow] = ["home", "unattend", "apps", "drivers", "confwin", "ventoy", "extract", "settings", "help"]
+Global $a_sNavViewDefault[$iNavViewBtnRow] = ["Home", "Unattend", "Apps", "Drivers", "Configure", "Ventoy", "Extract", "Settings", "Help"]
+
+; 5. Instantiate Tool Bar (buttons of the current view; the one before the last is the primary action)
+Global $iToolBarBtnW = Int(($iColW - $iP * ($iToolBarBtnCol - 1)) / $iToolBarBtnCol)
+For $i = 0 To $iToolBarBtnCol - 1
+    $a_idToolBarBtn[$i] = uiButton("", $iColX + ($iToolBarBtnW + $iP) * $i, $iToolBarY, $iToolBarBtnW, $iToolBarH, $i = $iToolBarBtnCol - 2 ? $UI_BTN_PRIMARY : $UI_BTN_SECONDARY)
     ; Hide by default
     GUICtrlSetState($a_idToolBarBtn[$i], $GUI_HIDE)
 Next
-GUICtrlCreateGroup("", -99, -99, -99, -99)
 
-; 6. Initialize Control Panel
-$iX = $a_iPos[0]
-$iY = $a_iPos[1] + $a_iPos[3] + $iP
-$iW = $iMainW - $iP * 2
-$iH = $iMainH - $iNavH - $iStatusBarH - $iP * 3
-Global $hCtrlGroup = GUICtrlCreateGroup(i18nGet("main.ctrl.title", "Control Panel"), $iX, $iY, $iW, $iH)
-; Log Edit
-$iX = $a_iPos[0] + $iP
-$iY = $a_iPos[1] + $a_iPos[3] + $iP * 3
-$iW = ($iMainW - $iP * 5) * 50 / 100
-$iH = $iMainH - $iNavH - $iStatusBarH - $iP * 6
-Global $idCtrlLogEdit = GUICtrlCreateEdit("", $iX, $iY, $iW, $iH, BitOR($ES_AUTOVSCROLL, $ES_READONLY, $WS_VSCROLL, $WS_HSCROLL))
+; 6. Initialize Control Panel: log and the global actions
+Global $iCtrlBtnW = 76
+Global $iCtrlBtnH = Int(($iLogH - $iP) / $iCtrlBtnRow)
+Global $iCtrlGridW = $iCtrlBtnW * $iCtrlBtnCol + $iP * ($iCtrlBtnCol - 1)
+Global $idCtrlLogEdit = GUICtrlCreateEdit("", $iColX, $iLogY, $iColW - $iCtrlGridW - $iP, $iLogH, BitOR($ES_AUTOVSCROLL, $ES_READONLY, $WS_VSCROLL))
 GUICtrlSetLimit($idCtrlLogEdit, 2000000)
-; Control Buttons
-$iX = $a_iPos[0] + ($iMainW - $iP * 5) / 2 + $iP * 2
-$iY = $a_iPos[1] + $a_iPos[3] + $iP * 3
-$iW = (($iMainW - $iP * 5) * 50 / 100 - $iP * ($iCtrlBtnCol - 1)) / $iCtrlBtnCol
-$iH = ($iMainH - $iNavH - $iStatusBarH - $iP * ($iCtrlBtnRow + 5)) / $iCtrlBtnRow
+GUICtrlSetFont($idCtrlLogEdit, 9, 400, 0, "Consolas")
 Global $a_idCtrlBtn[$iCtrlBtnCol][$iCtrlBtnRow]
-For $i = 0 to $iCtrlBtnCol - 1
-    For $j = 0 to $iCtrlBtnRow - 1
-        $a_idCtrlBtn[$i][$j] = GUICtrlCreateButton("", $iX + ($iW + $iP) * $i, $iY + ($iH + $iP) * $j, $iW, $iH)
+For $i = 0 To $iCtrlBtnCol - 1
+    For $j = 0 To $iCtrlBtnRow - 1
+        $a_idCtrlBtn[$i][$j] = uiButton("", $iColX + $iColW - $iCtrlGridW + ($iCtrlBtnW + $iP) * $i, $iLogY + ($iCtrlBtnH + $iP) * $j, $iCtrlBtnW, $iCtrlBtnH, ($i = 0 And $j = 0) ? $UI_BTN_PRIMARY : $UI_BTN_SECONDARY)
     Next
 Next
-GUICtrlCreateGroup("", -99, -99, -99, -99)
 
 ; 7. Initialize Status Bar
 Global $hStatusBar = _GUICtrlStatusBar_Create($hMain)
@@ -199,18 +198,18 @@ _GUICtrlStatusBar_Resize($hStatusBar)
 ; 8. Central App State Controllers
 Func appApplyLanguage()
     WinSetTitle($hMain, "", i18nGet("main.title", "AutoInstaller - Automate Windows 11 Installation"))
-    GUICtrlSetData($hNavGroup, i18nGet("main.nav.title", "Navigation Panel"))
-    GUICtrlSetData($hToolBar, i18nGet("main.tool.title", "Tool Bar"))
-    GUICtrlSetData($hCtrlGroup, i18nGet("main.ctrl.title", "Control Panel"))
-    GUICtrlSetData($a_idNavViewBtn[0], i18nGet("home.btn.title", "Home"))
-    GUICtrlSetData($a_idNavViewBtn[1], i18nGet("unattend.btn.title", "Unattend"))
-    GUICtrlSetData($a_idNavViewBtn[2], i18nGet("apps.btn.title", "Apps"))
-    GUICtrlSetData($a_idNavViewBtn[3], i18nGet("drivers.btn.title", "Drivers"))
-    GUICtrlSetData($a_idNavViewBtn[4], i18nGet("confwin.btn.title", "Configure"))
-    GUICtrlSetData($a_idNavViewBtn[5], i18nGet("ventoy.btn.title", "Ventoy"))
-    GUICtrlSetData($a_idNavViewBtn[6], i18nGet("extract.btn.title", "Extract"))
-    GUICtrlSetData($a_idNavViewBtn[7], i18nGet("settings.btn.title", "Settings"))
-    GUICtrlSetData($a_idNavViewBtn[8], i18nGet("help.btn.title", "Help"))
+    GUICtrlSetData($idSideSub, i18nGet("main.subtitle", "Windows 11 setup kit"))
+    GUICtrlSetData($idSideSecSetup, StringUpper(i18nGet("main.nav.setup", "Set up")))
+    GUICtrlSetData($idSideSecUsb, StringUpper(i18nGet("main.nav.usb", "USB drive")))
+    uiNavSetText($a_iNavItem[0], i18nGet("home.btn.title", "Home"))
+    uiNavSetText($a_iNavItem[1], i18nGet("unattend.btn.title", "Unattend"))
+    uiNavSetText($a_iNavItem[2], i18nGet("apps.btn.title", "Apps"))
+    uiNavSetText($a_iNavItem[3], i18nGet("drivers.btn.title", "Drivers"))
+    uiNavSetText($a_iNavItem[4], i18nGet("confwin.btn.title", "Configure"))
+    uiNavSetText($a_iNavItem[5], i18nGet("ventoy.btn.title", "Ventoy"))
+    uiNavSetText($a_iNavItem[6], i18nGet("extract.btn.title", "Extract"))
+    uiNavSetText($a_iNavItem[7], i18nGet("settings.btn.title", "Settings"))
+    uiNavSetText($a_iNavItem[8], i18nGet("help.btn.title", "Help"))
     GUICtrlSetData($a_idCtrlBtn[0][0], i18nGet("ctrl.saveall.btn", "Save all"))
     GUICtrlSetTip($a_idCtrlBtn[0][0], i18nGet("ctrl.saveall.tip", "Save the Unattend, Apps, Configure and Drivers views"))
     GUICtrlSetData($a_idCtrlBtn[1][0], i18nGet("ctrl.build.btn", "Build"))
@@ -235,16 +234,25 @@ Func appApplyLanguage()
 EndFunc
 
 Func appApplyTheme()
-    ; Set BKColor
+    ; Window, sidebar, page frame, log
     GUISetBkColor(themeColor("main.bg"), $hMain)
-    GUICtrlSetBkColor($idCtrlLogEdit, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($idSideBg, themeColor("ui.side.bg"))
+    GUICtrlSetBkColor($idSideTitle, themeColor("ui.side.bg"))
+    GUICtrlSetColor($idSideTitle, themeColor("ui.side.active.text"))
+    GUICtrlSetBkColor($idSideSub, themeColor("ui.side.bg"))
+    GUICtrlSetColor($idSideSub, themeColor("ui.side.muted"))
+    GUICtrlSetBkColor($idSideSecSetup, themeColor("ui.side.bg"))
+    GUICtrlSetColor($idSideSecSetup, themeColor("ui.side.muted"))
+    GUICtrlSetBkColor($idSideSecUsb, themeColor("ui.side.bg"))
+    GUICtrlSetColor($idSideSecUsb, themeColor("ui.side.muted"))
+    For $i = 0 To 3
+        GUICtrlSetBkColor($a_idViewBorder[$i], themeColor("ui.card.border"))
+    Next
+    GUICtrlSetBkColor($idCtrlLogEdit, themeColor("ui.log.bg"))
+    GUICtrlSetColor($idCtrlLogEdit, themeColor("ui.log.text"))
     scrollSetViewportBkColor(themeColor("main.view.bg"))
+    uiApplyTheme()
 
-    ; Set Text Color
-    GUICtrlSetColor($hNavGroup, themeColor("text.primary"))
-    GUICtrlSetColor($hToolBar, themeColor("text.primary"))
-    GUICtrlSetColor($hCtrlGroup, themeColor("text.primary"))
-    GUICtrlSetColor($idCtrlLogEdit, themeColor("text.primary"))
     viewHomeApplyTheme()
     viewUnattendApplyTheme()
     viewAppsApplyTheme()
@@ -356,6 +364,9 @@ EndFunc
 Func appView($hTargetPage)
     scrollActivateCanvas($hTargetPage)
     $g_hCurrentView = $hTargetPage
+    For $i = 0 To $iNavViewBtnRow - 1
+        If $a_hNavView[$i] = $hTargetPage Then uiNavSetActive($a_iNavItem[$i])
+    Next
 
     ; Update Tool Bar Buttons based on current page
     ; Assign this local variable to get the current page
@@ -365,7 +376,6 @@ Func appView($hTargetPage)
     For $i = 0 To $iToolBarBtnCol - 1
         GUICtrlSetState($a_idToolBarBtn[$i], $GUI_HIDE)
     Next
-    _WinAPI_RedrawWindow(GUICtrlGetHandle($hToolBar), 0, 0, BitOR($RDW_INVALIDATE, $RDW_UPDATENOW, $RDW_ERASE))
 
     Switch $hView
         Case $hViewHome
@@ -402,47 +412,18 @@ GUISetState(@SW_SHOW, $hMain)
 
 While 1
     Local $iMsg = GUIGetMsg()
+    uiTick()
     
     Switch $iMsg
         Case $GUI_EVENT_CLOSE
             ExitLoop
-            
-        Case $a_idNavViewBtn[0]
-            appView($hViewHome)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("home.btn.title", "Home"))
-            
-        Case $a_idNavViewBtn[1]
-            appView($hViewUnattend)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.btn.title", "Unattend"))
-        
-        Case $a_idNavViewBtn[2]
-            appView($hViewApps)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.btn.title", "Apps"))
-        
-        Case $a_idNavViewBtn[3]
-            appView($hViewDrivers)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("drivers.btn.title", "Drivers"))
-        
-        Case $a_idNavViewBtn[4]
-            appView($hViewConfwin)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("confwin.btn.title", "Configure"))
-        
-        Case $a_idNavViewBtn[5]
-            appView($hViewVentoy)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("ventoy.btn.title", "Ventoy"))
-        
-        Case $a_idNavViewBtn[6]
-            appView($hViewExtract)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("extract.btn.title", "Extract"))
-        
-        Case $a_idNavViewBtn[7]
-            appView($hViewSettings)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("settings.btn.title", "Settings"))
-        
-        Case $a_idNavViewBtn[8]
-            appView($hViewHelp)
-            appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("help.btn.title", "Help"))
     EndSwitch
+
+    Local $iNavHit = uiNavHit($iMsg)
+    If $iNavHit >= 0 Then
+        appView($a_hNavView[$iNavHit])
+        appSetStatus(i18nGet("status.title", "Status: ") & i18nGet($a_sNavViewKey[$iNavHit] & ".btn.title", $a_sNavViewDefault[$iNavHit]))
+    EndIf
 
     appControlButton($iMsg)
 

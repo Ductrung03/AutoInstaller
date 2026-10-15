@@ -33,13 +33,16 @@ Global $idViewHomeTitle = 0
 Global $idViewHomeIntroLbl = 0
 Global $hViewHomeGroup = 0
 Global $idViewHomeStatusLbl = 0
+Global $hViewHomeStepsGroup = 0
+Global $idViewHomeStepsLbl = 0
 
 Func viewHomeCreate($hViewPort, $iW, $iH)
     #forceref $iW, $iH
     Local $iContentW = scrollGetContentWidth($iP)
     Local $iGroupH = $iLblH * 8 + $iP * 3
+    Local $iStepsH = $iLblH * 8 + $iP * 3
     Local $iCanvasH = $iH
-    If $iCanvasH < $iLblH * 5 + $iP * 4 + $iGroupH Then $iCanvasH = $iLblH * 5 + $iP * 4 + $iGroupH
+    If $iCanvasH < $iLblH * 5 + $iP * 6 + $iGroupH + $iStepsH Then $iCanvasH = $iLblH * 5 + $iP * 6 + $iGroupH + $iStepsH
 
     $hViewHome = scrollCreateCanvas($hViewport, $iCanvasH)
     GUISwitch($hViewHome)
@@ -47,17 +50,22 @@ Func viewHomeCreate($hViewPort, $iW, $iH)
     Local $iX = $iP
     Local $iY = $iP
     $idViewHomeTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     $iY += $iLblH * 2 + $iP
     $idViewHomeIntroLbl = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 3)
 
     $iY += $iLblH * 3 + $iP
-    $hViewHomeGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
-    $idViewHomeStatusLbl = GUICtrlCreateLabel("", $iP * 3, $iY + $iP * 3, $iContentW - $iP * 6, $iLblH * 8)
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    $hViewHomeGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
+    $idViewHomeStatusLbl = GUICtrlCreateLabel("", $iP * 3, $iY + $iP * 3, $iContentW - $iP * 6, $iLblH * 8 - $iP)
+    uiCardEnd()
 
-    scrollSetContentHeight($hViewHome, $iY + $iGroupH + $iP * 2)
+    $iY += $iGroupH + $iP * 2
+    $hViewHomeStepsGroup = uiCard("", $iX, $iY, $iContentW, $iStepsH)
+    $idViewHomeStepsLbl = GUICtrlCreateLabel("", $iP * 3, $iY + $iP * 3, $iContentW - $iP * 6, $iStepsH - $iP * 4)
+    uiCardEnd()
+
+    scrollSetContentHeight($hViewHome, $iY + $iStepsH + $iP * 2)
 
     viewHomeApplyLang()
     viewHomeApplyTheme()
@@ -109,6 +117,11 @@ Func viewHomeApplyLang()
     GUICtrlSetData($idViewHomeTitle, i18nGet("home.title", "Welcome to AutoInstaller"))
     GUICtrlSetData($idViewHomeIntroLbl, i18nGet("home.intro", "Prepare a USB drive that installs Windows 11 and then your applications, settings and drivers without any input. Set each part in the views on the left, then copy everything to the USB drive in the Extract view."))
     GUICtrlSetData($hViewHomeGroup, i18nGet("home.group.title", "Current plan"))
+    GUICtrlSetData($hViewHomeStepsGroup, i18nGet("home.steps.title", "How it works"))
+    GUICtrlSetData($idViewHomeStepsLbl, i18nGet("home.steps.1", "1. Unattend, Apps, Drivers, Configure: choose what to set up, then press Save all.") & @CRLF & @CRLF & _
+        i18nGet("home.steps.2", "2. Apps: tick the applications and press Download. Office 2016 uses your own files in apps/Office2016.") & @CRLF & @CRLF & _
+        i18nGet("home.steps.3", "3. Extract: pick the Ventoy USB drive, press Copy to USB, then Copy Windows ISO if the drive has none.") & @CRLF & @CRLF & _
+        i18nGet("home.steps.4", "4. Boot the PC from the USB drive, choose Windows 11 and press Enter. Everything else is automatic."))
     viewHomeRefresh()
 EndFunc
 
@@ -125,6 +138,8 @@ Func viewHomeApplyTheme()
     GUICtrlSetBkColor($idViewHomeIntroLbl, themeColor("main.view.bg"))
     GUICtrlSetColor($idViewHomeStatusLbl, themeColor("text.primary"))
     GUICtrlSetBkColor($idViewHomeStatusLbl, themeColor("main.view.bg"))
+    GUICtrlSetColor($idViewHomeStepsLbl, themeColor("text.secondary"))
+    GUICtrlSetBkColor($idViewHomeStepsLbl, themeColor("main.view.bg"))
 EndFunc
 
 Func viewHomeHandleEvent($idMsg)

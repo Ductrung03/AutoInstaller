@@ -50,10 +50,10 @@ Func viewDriversCreate($hViewport, $iW, $iH)
     Local $iX = $iP
     Local $iY = $iP
     $idViewDriversTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     $iY += $iLblH * 2 + $iP
-    $hViewDriversGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iRowH * 2 + $iLblH * 6 + $iP * 3)
+    $hViewDriversGroup = uiCard("", $iX, $iY, $iContentW, $iRowH * 2 + $iLblH * 6 + $iP * 3)
 
     $iX = $iP * 3
     Local $iItemY = $iY + $iP * 3
@@ -64,7 +64,7 @@ Func viewDriversCreate($hViewport, $iW, $iH)
 
     $iItemY += $iLblH * 2 + $iP
     $idViewDriversNoteLbl = GUICtrlCreateLabel("", $iX, $iItemY, $iInnerW, $iLblH * 4)
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    uiCardEnd()
 
     viewDriversLoad()
     viewDriversApplyLang()

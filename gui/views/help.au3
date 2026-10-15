@@ -41,12 +41,12 @@ Func viewHelpCreate($hViewport, $iW, $iH)
     Local $iX = $iP
     Local $iY = $iP
     $idViewHelpTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     $iY += $iLblH * 2 + $iP
-    $hViewHelpGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewHelpGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
     $idViewHelpStepsLbl = GUICtrlCreateLabel("", $iP * 3, $iY + $iP * 3, $iContentW - $iP * 6, $iLblH * 22)
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    uiCardEnd()
 
     scrollSetContentHeight($hViewHelp, $iY + $iGroupH + $iP * 2)
 

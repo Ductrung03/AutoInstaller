@@ -66,10 +66,10 @@ Func viewConfwinCreate($hViewport, $iW, $iH)
     Local $iX = $iP
     Local $iY = $iP
     $idViewConfwinTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     $iY += $iLblH * 2 + $iP
-    $hViewConfwinGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewConfwinGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     Local $iInnerX = $iP * 3
     Local $iInnerW = $iContentW - $iP * 4
@@ -99,8 +99,8 @@ Func viewConfwinCreate($hViewport, $iW, $iH)
     Local $iInputW = $iInnerW - $iLblW - $iBtnW - $iP
     $idViewConfwinValueCmb = GUICtrlCreateCombo("", $iInputX, $iItemY, $iInputW, $iBtnH, $CBS_DROPDOWNLIST)
     $idViewConfwinValueInput = GUICtrlCreateInput("", $iInputX, $iItemY, $iInputW, $iBtnH)
-    $idViewConfwinApplyBtn = GUICtrlCreateButton("", $iInnerX + $iInnerW - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    $idViewConfwinApplyBtn = uiButton("", $iInnerX + $iInnerW - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
+    uiCardEnd()
 
     scrollSetContentHeight($hViewConfwin, $iY + $iGroupH + $iP * 2)
 

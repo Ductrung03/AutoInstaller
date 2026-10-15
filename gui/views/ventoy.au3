@@ -49,10 +49,10 @@ Func viewVentoyCreate($hViewport, $iW, $iH)
     Local $iX = $iP
     Local $iY = $iP
     $idViewVentoyTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     $iY += $iLblH * 2 + $iP
-    $hViewVentoyGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewVentoyGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     Local $iInnerX = $iP * 3
     Local $iInnerW = $iContentW - $iP * 6
@@ -61,10 +61,10 @@ Func viewVentoyCreate($hViewport, $iW, $iH)
 
     $iItemY += $iLblH * 10 + $iP
     Local $iBtnW = ($iInnerW - $iP * 2) / 3
-    $idViewVentoyJsonBtn = GUICtrlCreateButton("", $iInnerX, $iItemY, $iBtnW, $iBtnH)
-    $idViewVentoyThemeBtn = GUICtrlCreateButton("", $iInnerX + $iBtnW + $iP, $iItemY, $iBtnW, $iBtnH)
-    $idViewVentoyUnattendBtn = GUICtrlCreateButton("", $iInnerX + ($iBtnW + $iP) * 2, $iItemY, $iBtnW, $iBtnH)
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    $idViewVentoyJsonBtn = uiButton("", $iInnerX, $iItemY, $iBtnW, $iBtnH)
+    $idViewVentoyThemeBtn = uiButton("", $iInnerX + $iBtnW + $iP, $iItemY, $iBtnW, $iBtnH)
+    $idViewVentoyUnattendBtn = uiButton("", $iInnerX + ($iBtnW + $iP) * 2, $iItemY, $iBtnW, $iBtnH)
+    uiCardEnd()
 
     scrollSetContentHeight($hViewVentoy, $iY + $iGroupH + $iP * 2)
 

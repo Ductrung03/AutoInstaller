@@ -74,7 +74,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $repo 'run.exe'))) { Stop-Extract 'r
 # ------------------------------------------------------------------------------
 function Copy-Tree([string] $From, [string] $To, [string[]] $ExcludeFiles = @('.gitignore', 'README.md', '*.au3')) {
     $robocopyArgs = @($From, $To, '/E', '/R:1', '/W:1', '/NJH', '/NJS', '/NDL', '/NP', '/XF') + $ExcludeFiles
-    if ($DryRun) { $robocopyArgs += '/L' }
+    # a real copy lists the folders only (hundreds of file lines would bury the log); a dry run lists the files
+    if ($DryRun) { $robocopyArgs += '/L' } else { $robocopyArgs += '/NFL' }
     & robocopy @robocopyArgs | Where-Object { $_ -match '\S' } | ForEach-Object { Write-Info $_.Trim() }
     if ($LASTEXITCODE -ge 8) { Stop-Extract "robocopy failed ($LASTEXITCODE) while copying $From" }
 }

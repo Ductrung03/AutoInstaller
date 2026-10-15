@@ -54,6 +54,8 @@ Global $g_aViewAppsAppIds[64]
 Global $g_iViewAppsAppCount = 0
 Global $g_iViewAppsSelectedRow = -1
 Global $g_bViewAppsCancel = False
+Global $g_aViewAppsChecked[64]
+Global $g_hViewAppsSyncTimer = TimerInit()
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; View Creation
@@ -77,12 +79,12 @@ Func viewAppsCreate($hViewport, $iW, $iH)
     Local $iCtrlW = $iContentW
     Local $iCtrlH = $iLblH * 2
     $idViewAppsTitle = GUICtrlCreateLabel("", $iX, $iY, $iCtrlW, $iCtrlH)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     ; 2. Group Box
     $iY += $iCtrlH + $iP
     Local $iGroupH = $iRowH * 14 + $iP * 8
-    $hViewAppsGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewAppsGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; 3. Table Header & Reset Button Row
     $iX = $iP * 3
@@ -91,7 +93,7 @@ Func viewAppsCreate($hViewport, $iW, $iH)
     Local $iBtnW = 100
 
     $idViewAppsAvailableLbl = GUICtrlCreateLabel("", $iX, $iItemY + $iPx, $iTableW - $iBtnW - $iP, $iLblH)
-    $idViewAppsResetBtn = GUICtrlCreateButton(i18nGet("apps.btn.reset", "Reset"), ($iX + $iTableW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
+    $idViewAppsResetBtn = uiButton(i18nGet("apps.btn.reset", "Reset"), ($iX + $iTableW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
     GUICtrlSetTip($idViewAppsResetBtn, i18nGet("apps.btn.reset.tip", "Deselect all applications for installation"))
 
     ; 4. Applications Table Control (10 rows visible)
@@ -126,7 +128,7 @@ Func viewAppsCreate($hViewport, $iW, $iH)
     ; 6. Row 2 below Table: Download Component (Download button + Progress Bar)
     $iItemY += $iRowH + $iP
     Local $iDlBtnW = 110
-    $idViewAppsDownloadBtn = GUICtrlCreateButton(i18nGet("apps.entry.download.btn", "Download"), $iX, $iItemY, $iDlBtnW, $iBtnH)
+    $idViewAppsDownloadBtn = uiButton(i18nGet("apps.entry.download.btn", "Download"), $iX, $iItemY, $iDlBtnW, $iBtnH, $UI_BTN_PRIMARY)
     GUICtrlSetTip($idViewAppsDownloadBtn, i18nGet("apps.entry.download.tip", "Download setup file for the selected application"))
 
     $idViewAppsProgressBar = GUICtrlCreateProgress($iX + $iDlBtnW + $iP, $iItemY + $iPx, $iTableW - $iDlBtnW - $iP, $iBtnH - $iPx * 2, $PBS_SMOOTH)
@@ -196,6 +198,10 @@ Func viewAppsLoadData()
         $g_iViewAppsAppCount += 1
     Next
 
+    For $i = 0 To $g_iViewAppsAppCount - 1
+        $g_aViewAppsChecked[$i] = _GUICtrlListView_GetItemChecked($hViewAppsTable, $i)
+    Next
+
     ; Read max_iteration and log_path
     Local $sMaxIter = IniRead($sConfig, "Configuration", "max_iteration", "2")
     GUICtrlSetData($idViewAppsMaxIterInput, $sMaxIter)
@@ -234,6 +240,18 @@ Func viewAppsSaveData()
     If $sLogPath <> "" Then IniWrite($sConfig, "Configuration", "log_path", $sLogPath)
 
     Return True
+EndFunc
+
+; Ticking an application turns its desktop shortcut on, unticking it turns it off (the Shortcut box below the
+; table still allows a different choice per application)
+Func _ViewAppsSyncChecks()
+    For $i = 0 To $g_iViewAppsAppCount - 1
+        Local $bChecked = _GUICtrlListView_GetItemChecked($hViewAppsTable, $i)
+        If $bChecked = $g_aViewAppsChecked[$i] Then ContinueLoop
+        $g_aViewAppsChecked[$i] = $bChecked
+        _GUICtrlListView_SetItemText($hViewAppsTable, $i, $bChecked ? i18nGet("apps.status.yes", "Yes") : i18nGet("apps.status.no", "No"), 3)
+        If $i = $g_iViewAppsSelectedRow Then GUICtrlSetData($idViewAppsShortcutCmb, $bChecked ? i18nGet("apps.status.yes", "Yes") : i18nGet("apps.status.no", "No"))
+    Next
 EndFunc
 
 Func _ViewAppsOnSelectRow($iIdx = -1)
@@ -298,6 +316,11 @@ Func _ViewAppsDownloadSelectedRow()
     If $g_iViewAppsSelectedRow < 0 Or $g_iViewAppsSelectedRow >= $g_iViewAppsAppCount Then Return
 
     Local $sApp = $g_aViewAppsAppIds[$g_iViewAppsSelectedRow]
+    If IniRead(downloadGetConfigPath(), $sApp, "url", "") = "" Then
+        ; Applications such as Office 2016 are installed from files the user provides
+        MsgBox(BitOR($MB_ICONINFORMATION, $MB_OK), i18nGet("info.dialog.title", "Information"), StringReplace(i18nGet("apps.local.msg", "%1 has no download link: it is installed from files you provide. Copy them into the apps folder of the application (see apps/README.md)."), "%1", $sApp))
+        Return
+    EndIf
     _ViewAppsSetBusy(True)
     Local $bOk = _ViewAppsDownloadRow($g_iViewAppsSelectedRow)
     Local $bCanceled = $g_bViewAppsCancel
@@ -324,7 +347,10 @@ EndFunc
 Func _ViewAppsResetSelection()
     For $i = 0 To $g_iViewAppsAppCount - 1
         _GUICtrlListView_SetItemChecked($hViewAppsTable, $i, False)
+        $g_aViewAppsChecked[$i] = False
+        _GUICtrlListView_SetItemText($hViewAppsTable, $i, i18nGet("apps.status.no", "No"), 3)
     Next
+    GUICtrlSetData($idViewAppsShortcutCmb, i18nGet("apps.status.no", "No"))
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("apps.status.reset", "Reset all application selections"))
 EndFunc
 
@@ -343,6 +369,15 @@ Func _ViewAppsDownloadAllSelected()
     Local $iDownloaded = 0
     For $i = 0 To $g_iViewAppsAppCount - 1
         If Not _GUICtrlListView_GetItemChecked($hViewAppsTable, $i) Then ContinueLoop
+        If IniRead(downloadGetConfigPath(), $g_aViewAppsAppIds[$i], "url", "") = "" Then
+            ; installed from the user's own files: nothing to download
+            If downloadIsAppReady($g_aViewAppsAppIds[$i]) Then
+                $iDownloaded += 1
+            Else
+                appLog(StringReplace(i18nGet("apps.local.missing", "%1: the setup files you provide are missing from its apps folder."), "%1", $g_aViewAppsAppIds[$i]))
+            EndIf
+            ContinueLoop
+        EndIf
         If _ViewAppsDownloadRow($i) Then $iDownloaded += 1
         If $g_bViewAppsCancel Then ExitLoop
     Next
@@ -444,6 +479,7 @@ Func viewAppsApplyTheme()
     GUICtrlSetColor($idViewAppsLogPathInput, themeColor("text.primary"))
     GUICtrlSetBkColor($idViewAppsLogPathInput, themeColor("main.view.bg"))
 
+    uiStyleTable($idViewAppsTable)
     _GUICtrlListView_SetTextColor($idViewAppsTable, themeColor("text.primary"))
     _GUICtrlListView_SetTextBkColor($idViewAppsTable, themeColor("main.view.bg"))
     _GUICtrlListView_SetBkColor($idViewAppsTable, themeColor("main.view.bg"))
@@ -454,6 +490,12 @@ EndFunc
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 Func viewAppsHandleEvent($idMsg)
+    ; Ticks made with the keyboard raise no event, so the check marks are compared a few times a second
+    If TimerDiff($g_hViewAppsSyncTimer) > 250 Then
+        _ViewAppsSyncChecks()
+        $g_hViewAppsSyncTimer = TimerInit()
+    EndIf
+
     Switch $idMsg
         ; In-View Reset Button
         Case $idViewAppsResetBtn
@@ -461,6 +503,7 @@ Func viewAppsHandleEvent($idMsg)
 
         ; Table selection
         Case $idViewAppsTable
+            _ViewAppsSyncChecks()
             _ViewAppsOnSelectRow()
 
         ; Single app download button

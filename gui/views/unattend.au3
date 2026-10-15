@@ -146,13 +146,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     Local $iCtrlW = $iContentW
     Local $iCtrlH = $iLblH * 2
     $idViewUnattendTitle = GUICtrlCreateLabel("", $iX, $iY, $iCtrlW, $iCtrlH)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     ; Initialize Windows Group
     $iGroupH = $iRowH * 4 + $iP * 3
     $iX = $iP
     $iY += $iLblH * 2 + $iP
-    $hViewUnattendWindowsGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendWindowsGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Edition
     $iX = $iP * 3
@@ -179,13 +179,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendPcNameLbl = GUICtrlCreateLabel("", $iX, $iItemY, $iLblW, $iLblH)
     $idViewUnattendPcNameInput = GUICtrlCreateInput("PC", $iX + $iLblW, $iItemY - $iPx, $iInputW, $iLblH + $iPx * 2)
 
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize Region Group
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = $iRowH * 6 + $iP * 3
-    $hViewUnattendRegionGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendRegionGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; System Locale
     $iX = $iP * 3
@@ -224,14 +224,14 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendTZCmb = GUICtrlCreateCombo("", $iX + $iLblW, $iItemY - $iPx, $iInputW, $iLblH + $iPx * 2)
     GUICtrlSetData($idViewUnattendTZCmb, dataGetColumnList("timezones.csv"), "(UTC+07:00) SE Asia Standard Time")
 
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize Partition Group
     Local $iPartListH = $iRowH * 5
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = 8 * $iRowH + $iPartListH + 5 * $iP
-    $hViewUnattendPartitionGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendPartitionGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Partition Automation Slider (Manual -> Hybrid -> Automated)
     $iX = $iP * 3
@@ -265,7 +265,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendPartitionTblLbl = GUICtrlCreateLabel("", $iX, $iItemY, $iLblW, $iLblH)
     Local $iPartListW = $iContentW - $iP * 4
     Local $iBtnW = ($iPartListW * 92 / 100 - 4 * $iP) / 5
-    $idViewUnattendPartResetBtn = GUICtrlCreateButton(i18nGet("unattend.partition.btn.reset", "Reset"), ($iX + $iPartListW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
+    $idViewUnattendPartResetBtn = uiButton(i18nGet("unattend.partition.btn.reset", "Reset"), ($iX + $iPartListW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
 
     ; Partition Table ListView (6 cols, max 8 rows)
     $iItemY += $iRowH + $iP
@@ -316,11 +316,11 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $iItemY += $iRowH
     Local $iBtnRowW = 5 * $iBtnW + 4 * $iP
     Local $iBtnStartX = ($iX + $iPartListW) - $iBtnRowW
-    $idViewUnattendPartAddBtn = GUICtrlCreateButton(i18nGet("unattend.partition.btn.add", "Add"), $iBtnStartX, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendPartDeleteBtn = GUICtrlCreateButton(i18nGet("unattend.partition.btn.delete", "Delete"), $iBtnStartX + $iBtnW + $iP, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendPartClearBtn = GUICtrlCreateButton(i18nGet("unattend.partition.btn.clear", "Clear"), $iBtnStartX + ($iBtnW + $iP) * 2, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendPartSaveBtn = GUICtrlCreateButton(i18nGet("unattend.partition.btn.save", "Save"), $iBtnStartX + ($iBtnW + $iP) * 3, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendPartCancelBtn = GUICtrlCreateButton(i18nGet("unattend.partition.btn.cancel", "Cancel"), $iBtnStartX + ($iBtnW + $iP) * 4, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendPartAddBtn = uiButton(i18nGet("unattend.partition.btn.add", "Add"), $iBtnStartX, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendPartDeleteBtn = uiButton(i18nGet("unattend.partition.btn.delete", "Delete"), $iBtnStartX + $iBtnW + $iP, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendPartClearBtn = uiButton(i18nGet("unattend.partition.btn.clear", "Clear"), $iBtnStartX + ($iBtnW + $iP) * 2, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendPartSaveBtn = uiButton(i18nGet("unattend.partition.btn.save", "Save"), $iBtnStartX + ($iBtnW + $iP) * 3, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendPartCancelBtn = uiButton(i18nGet("unattend.partition.btn.cancel", "Cancel"), $iBtnStartX + ($iBtnW + $iP) * 4, $iItemY, $iBtnW, $iBtnH)
 
     ; Install OS on Partition ID Row
     $iItemY += $iRowH + $iP * 2
@@ -330,13 +330,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     GUICtrlSetLimit($idViewUnattendPartitionOSPartIDUpDown, 4, 1)
     GUICtrlSetLimit($idViewUnattendPartitionOSPartIDInput, 2)
     
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize Bypass Group
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = $iRowH * 4 + $iP * 3
-    $hViewUnattendBypassGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendBypassGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Bypass All Checks
     $iX = $iP * 3
@@ -370,13 +370,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendBypassDiskCkbx = GUICtrlCreateCheckbox("", $iRightColX, $iItemY + $iRowH * 2, $iColW, $iLblH)
     GUICtrlSetState($idViewUnattendBypassDiskCkbx, $GUI_CHECKED)
 
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize OOBE Group
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = $iRowH * 5 + $iLblH + $iP * 4
-    $hViewUnattendOOBEGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendOOBEGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Hide All OOBE
     $iX = $iP * 3
@@ -418,14 +418,14 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendOOBEPrivacyExpressLbl = GUICtrlCreateLabel("", $iP * 3 + $iLblW + $iPrivTickW, $iPrivTickY, $iPrivTickW, $iLblH, $SS_CENTER)
     $idViewUnattendOOBEPrivacyDisableLbl = GUICtrlCreateLabel("", $iP * 3 + $iLblW + $iPrivTickW * 2, $iPrivTickY, $iPrivTickW, $iLblH, $SS_RIGHT)
 
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize Local Account Group
     Local $iAccListH = $iRowH * 5
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = 6 * $iRowH + $iAccListH + 5 * $iP
-    $hViewUnattendLocalAccGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendLocalAccGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Account Automation Slider (0: Hybrid, 1: Automated)
     $iX = $iP * 3
@@ -445,7 +445,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendLocalAccTblLbl = GUICtrlCreateLabel("", $iX, $iItemY, $iColW, $iLblH)
     Local $iAccListW = $iContentW - $iP * 4
     $iBtnW = ($iAccListW * 92 / 100 - 4 * $iP) / 5
-    $idViewUnattendAccResetBtn = GUICtrlCreateButton(i18nGet("unattend.localacc.btn.reset", "Reset"), ($iX + $iAccListW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
+    $idViewUnattendAccResetBtn = uiButton(i18nGet("unattend.localacc.btn.reset", "Reset"), ($iX + $iAccListW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
 
     ; Accounts Table ListView (5 cols, max 8 rows)
     $iItemY += $iRowH + $iP
@@ -488,11 +488,11 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     ; Accounts Action Buttons Row (right-aligned to table width)
     $iItemY += $iRowH
     Local $iAccBtnStartX = ($iX + $iAccListW) - $iBtnRowW
-    $idViewUnattendAccAddBtn = GUICtrlCreateButton(i18nGet("unattend.localacc.btn.add", "Add"), $iAccBtnStartX, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendAccDeleteBtn = GUICtrlCreateButton(i18nGet("unattend.localacc.btn.delete", "Delete"), $iAccBtnStartX + $iBtnW + $iP, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendAccClearBtn = GUICtrlCreateButton(i18nGet("unattend.localacc.btn.clear", "Clear"), $iAccBtnStartX + ($iBtnW + $iP) * 2, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendAccSaveBtn = GUICtrlCreateButton(i18nGet("unattend.localacc.btn.save", "Save"), $iAccBtnStartX + ($iBtnW + $iP) * 3, $iItemY, $iBtnW, $iBtnH)
-    $idViewUnattendAccCancelBtn = GUICtrlCreateButton(i18nGet("unattend.localacc.btn.cancel", "Cancel"), $iAccBtnStartX + ($iBtnW + $iP) * 4, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendAccAddBtn = uiButton(i18nGet("unattend.localacc.btn.add", "Add"), $iAccBtnStartX, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendAccDeleteBtn = uiButton(i18nGet("unattend.localacc.btn.delete", "Delete"), $iAccBtnStartX + $iBtnW + $iP, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendAccClearBtn = uiButton(i18nGet("unattend.localacc.btn.clear", "Clear"), $iAccBtnStartX + ($iBtnW + $iP) * 2, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendAccSaveBtn = uiButton(i18nGet("unattend.localacc.btn.save", "Save"), $iAccBtnStartX + ($iBtnW + $iP) * 3, $iItemY, $iBtnW, $iBtnH)
+    $idViewUnattendAccCancelBtn = uiButton(i18nGet("unattend.localacc.btn.cancel", "Cancel"), $iAccBtnStartX + ($iBtnW + $iP) * 4, $iItemY, $iBtnW, $iBtnH)
 
     ; Auto-Logon Account Row
     $iItemY += $iRowH + $iP * 2
@@ -502,13 +502,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     GUICtrlSetLimit($idViewUnattendLocalAccAutoLogonUpDown, 1, 1)
     GUICtrlSetLimit($idViewUnattendLocalAccAutoLogonInput, 2)
     
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize Bloatware Group
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = $iRowH * 8 + $iP * 4
-    $hViewUnattendBloatwareGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendBloatwareGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Bloatware List Label & Reset Button Row
     $iX = $iP * 3
@@ -516,7 +516,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $idViewUnattendBloatwareTblLbl = GUICtrlCreateLabel("", $iX, $iItemY, $iColW, $iLblH)
     Local $iListW = $iContentW - $iP * 4
     Local $iListH = $iRowH * 7 - $iP * 2
-    $idViewUnattendBloatwareResetBtn = GUICtrlCreateButton(i18nGet("unattend.bloatware.btn.reset", "Reset"), ($iX + $iListW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
+    $idViewUnattendBloatwareResetBtn = uiButton(i18nGet("unattend.bloatware.btn.reset", "Reset"), ($iX + $iListW) - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
 
     ; Bloatware List
     $iItemY += $iRowH + $iP
@@ -532,13 +532,13 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
         _GUICtrlListView_SetItemChecked($idViewUnattendBloatwareTblList, $i - 1, True)
     Next
 
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     ; Initialize Scripts Group
     $iX = $iP
     $iY += $iGroupH + $iP
     $iGroupH = $iRowH * 12 + $iP * 3
-    $hViewUnattendScriptsGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewUnattendScriptsGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     ; Scripts Label
     $iX = $iP * 3
@@ -553,7 +553,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     GUICtrlSetFont($idViewUnattendScriptsEditEdit, $iPrimary)
     GUICtrlSetLimit($idViewUnattendScriptsEditEdit, 65535)
     
-    ;GUICtrlCreateGroup("", -99, -99, -99, -99)
+    ;uiCardEnd()
 
     Local $iTotalContentH = $iY + $iGroupH + $iP
     scrollSetContentHeight($hViewUnattend, $iTotalContentH)

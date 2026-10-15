@@ -35,6 +35,7 @@ Global $hViewExtractGroup = 0
 Global $idViewExtractDriveLbl = 0, $idViewExtractDriveCmb = 0, $idViewExtractRefreshBtn = 0
 Global $idViewExtractDryCkbx = 0, $idViewExtractNoBuildCkbx = 0
 Global $idViewExtractRunBtn = 0, $idViewExtractOpenBtn = 0
+Global $idViewExtractIsoBtn = 0, $idViewExtractIsoLbl = 0
 Global $idViewExtractNoteLbl = 0
 
 Func viewExtractCreate($hViewport, $iW, $iH)
@@ -43,7 +44,7 @@ Func viewExtractCreate($hViewport, $iW, $iH)
     Local $iRowH = $iLblH + $iP * 2
     Local $iPx = $iLblH * 20 / 100
 
-    Local $iGroupH = $iRowH * 5 + $iLblH * 4 + $iP * 3
+    Local $iGroupH = $iRowH * 6 + $iLblH * 4 + $iP * 3
     Local $iCanvasH = $iH
     If $iCanvasH < $iLblH * 2 + $iP * 3 + $iGroupH Then $iCanvasH = $iLblH * 2 + $iP * 3 + $iGroupH
 
@@ -53,10 +54,10 @@ Func viewExtractCreate($hViewport, $iW, $iH)
     Local $iX = $iP
     Local $iY = $iP
     $idViewExtractTitle = GUICtrlCreateLabel("", $iX, $iY, $iContentW, $iLblH * 2)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
 
     $iY += $iLblH * 2 + $iP
-    $hViewExtractGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewExtractGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
 
     Local $iInnerX = $iP * 3
     Local $iInnerW = $iContentW - $iP * 6
@@ -66,7 +67,7 @@ Func viewExtractCreate($hViewport, $iW, $iH)
 
     $idViewExtractDriveLbl = GUICtrlCreateLabel("", $iInnerX, $iItemY + $iPx, $iLblW, $iLblH)
     $idViewExtractDriveCmb = GUICtrlCreateCombo("", $iInnerX + $iLblW, $iItemY, $iInnerW - $iLblW - $iBtnW - $iP, $iBtnH, $CBS_DROPDOWNLIST)
-    $idViewExtractRefreshBtn = GUICtrlCreateButton("", $iInnerX + $iInnerW - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
+    $idViewExtractRefreshBtn = uiButton("", $iInnerX + $iInnerW - $iBtnW, $iItemY - $iPx, $iBtnW, $iBtnH)
 
     $iItemY += $iRowH
     $idViewExtractDryCkbx = GUICtrlCreateCheckbox("", $iInnerX, $iItemY, $iInnerW, $iLblH)
@@ -74,12 +75,16 @@ Func viewExtractCreate($hViewport, $iW, $iH)
     $idViewExtractNoBuildCkbx = GUICtrlCreateCheckbox("", $iInnerX, $iItemY, $iInnerW, $iLblH)
 
     $iItemY += $iRowH
-    $idViewExtractRunBtn = GUICtrlCreateButton("", $iInnerX, $iItemY, $iBtnW + 40, $iBtnH)
-    $idViewExtractOpenBtn = GUICtrlCreateButton("", $iInnerX + $iBtnW + 40 + $iP, $iItemY, $iBtnW + 40, $iBtnH)
+    $idViewExtractRunBtn = uiButton("", $iInnerX, $iItemY, $iBtnW + 40, $iBtnH, $UI_BTN_PRIMARY)
+    $idViewExtractIsoBtn = uiButton("", $iInnerX + $iBtnW + 40 + $iP, $iItemY, $iBtnW + 70, $iBtnH)
+    $idViewExtractOpenBtn = uiButton("", $iInnerX + $iBtnW * 2 + 110 + $iP * 2, $iItemY, $iBtnW, $iBtnH)
+
+    $iItemY += $iRowH
+    $idViewExtractIsoLbl = GUICtrlCreateLabel("", $iInnerX, $iItemY, $iInnerW, $iLblH)
 
     $iItemY += $iRowH + $iP
     $idViewExtractNoteLbl = GUICtrlCreateLabel("", $iInnerX, $iItemY, $iInnerW, $iLblH * 4)
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    uiCardEnd()
 
     scrollSetContentHeight($hViewExtract, $iY + $iGroupH + $iP * 2)
 
@@ -103,7 +108,19 @@ Func viewExtractRefreshDrives()
         Next
     EndIf
     GUICtrlSetData($idViewExtractDriveCmb, "|" & $sList, $sDefault)
+    viewExtractRefreshIso()
     Return $sList <> ""
+EndFunc
+
+; Show whether the selected drive already holds the Windows ISO the Ventoy menu expects
+Func viewExtractRefreshIso()
+    Local $sDrive = viewExtractSelectedDrive()
+    Local $sIso = $sDrive & "\Windows\Windows11\w11.iso"
+    If $sDrive <> "" And FileExists($sIso) Then
+        GUICtrlSetData($idViewExtractIsoLbl, StringReplace(i18nGet("extract.iso.found", "Windows ISO on the drive: found (%1 GB)"), "%1", Round(FileGetSize($sIso) / 1073741824, 1)))
+    Else
+        GUICtrlSetData($idViewExtractIsoLbl, i18nGet("extract.iso.missing", "Windows ISO on the drive: not found yet. Use Copy Windows ISO."))
+    EndIf
 EndFunc
 
 ; "F:" of the selected combo entry, "" when none
@@ -147,6 +164,40 @@ Func viewExtractRun()
     EndIf
 EndFunc
 
+; Pick a Windows 11 ISO and copy it to <drive>:\Windows\Windows11\w11.iso, where the Ventoy menu looks for it
+Func viewExtractCopyIso()
+    Local $sDrive = viewExtractSelectedDrive()
+    If $sDrive = "" Then
+        MsgBox(BitOR($MB_ICONWARNING, $MB_OK), i18nGet("info.dialog.title", "Information"), i18nGet("extract.msg.nodrive", "No removable drive selected. Plug the Ventoy USB drive in and press Refresh."))
+        Return
+    EndIf
+
+    Local $sSource = FileOpenDialog(i18nGet("extract.iso.dialog", "Select the Windows 11 ISO"), @UserProfileDir, "ISO (*.iso)", $FD_FILEMUSTEXIST)
+    If @error Or $sSource = "" Then Return
+
+    Local $sDir = $sDrive & "\Windows\Windows11"
+    Local $sDest = $sDir & "\w11.iso"
+    If FileExists($sDest) Then
+        If MsgBox(BitOR($MB_ICONQUESTION, $MB_YESNO, $MB_DEFBUTTON2), i18nGet("extract.iso.title", "Windows ISO"), i18nGet("extract.iso.confirm", "w11.iso already exists on the drive. Replace it?")) <> $IDYES Then Return
+    EndIf
+
+    appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("extract.iso.running", "Copying the Windows ISO to the USB drive (several minutes)..."))
+    appLog(i18nGet("extract.iso.running", "Copying the Windows ISO to the USB drive (several minutes)..."))
+    GUICtrlSetState($idViewExtractIsoBtn, $GUI_DISABLE)
+    Local $sQ = "'"
+    Local $sPs = "New-Item -ItemType Directory -Force -Path " & $sQ & $sDir & $sQ & " | Out-Null; Copy-Item -LiteralPath " & $sQ & StringReplace($sSource, "'", "''") & $sQ & " -Destination " & $sQ & $sDest & $sQ & " -Force"
+    Local $sCmd = '"' & @SystemDir & '\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "' & $sPs & '"'
+    Local $iCode = appRunLogged($sCmd)
+    GUICtrlSetState($idViewExtractIsoBtn, $GUI_ENABLE)
+    viewExtractRefreshIso()
+
+    If $iCode = 0 And FileExists($sDest) Then
+        appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("extract.iso.done", "Windows ISO copied"))
+    Else
+        appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("extract.iso.failed", "Copying the ISO failed: see the log panel"))
+    EndIf
+EndFunc
+
 Func viewExtractApplyLang()
     GUICtrlSetData($idViewExtractTitle, i18nGet("extract.title", "Extract to USB"))
     GUICtrlSetData($hViewExtractGroup, i18nGet("extract.group.title", "Copy to a Ventoy USB drive"))
@@ -158,6 +209,9 @@ Func viewExtractApplyLang()
     GUICtrlSetData($idViewExtractRunBtn, i18nGet("extract.run.btn", "Copy to USB"))
     GUICtrlSetTip($idViewExtractRunBtn, i18nGet("extract.run.tip", "Compile the programs and copy AutoInstaller, the unattend templates and the Ventoy configuration"))
     GUICtrlSetData($idViewExtractOpenBtn, i18nGet("extract.open.btn", "Open drive"))
+    GUICtrlSetData($idViewExtractIsoBtn, i18nGet("extract.iso.btn", "Copy Windows ISO..."))
+    GUICtrlSetTip($idViewExtractIsoBtn, i18nGet("extract.iso.tip", "Pick a Windows 11 ISO and copy it to the drive as w11.iso"))
+    viewExtractRefreshIso()
     GUICtrlSetData($idViewExtractNoteLbl, i18nGet("extract.note", "Also copy a Windows 11 ISO to \Windows\Windows11\w11.iso on the USB drive. Only removable USB disks are accepted; the Ventoy menu and its automatic unattend selection are installed in \ventoy."))
 EndFunc
 
@@ -168,7 +222,7 @@ EndFunc
 Func viewExtractApplyTheme()
     GUISetBkColor(themeColor("main.view.bg"), $hViewExtract)
 
-    Local $aLabels[5] = [$idViewExtractTitle, $idViewExtractDriveLbl, $idViewExtractDryCkbx, $idViewExtractNoBuildCkbx, $idViewExtractNoteLbl]
+    Local $aLabels[6] = [$idViewExtractTitle, $idViewExtractDriveLbl, $idViewExtractDryCkbx, $idViewExtractNoBuildCkbx, $idViewExtractNoteLbl, $idViewExtractIsoLbl]
     For $i = 0 To UBound($aLabels) - 1
         GUICtrlSetColor($aLabels[$i], themeColor($i = 0 ? "text.primary" : "text.secondary"))
         GUICtrlSetBkColor($aLabels[$i], themeColor("main.view.bg"))
@@ -183,6 +237,9 @@ Func viewExtractHandleEvent($idMsg)
 
         Case $idViewExtractRunBtn
             viewExtractRun()
+
+        Case $idViewExtractIsoBtn
+            viewExtractCopyIso()
 
         Case $idViewExtractOpenBtn
             Local $sDrive = viewExtractSelectedDrive()

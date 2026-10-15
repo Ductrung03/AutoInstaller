@@ -63,13 +63,13 @@ Func viewSettingsCreate($hViewport, $iW, $iH)
     Local $iCtrlW = $iContentW
     Local $iCtrlH = $iLblH * 2
     $hViewSettingsTitle = GUICtrlCreateLabel("", $iX, $iY, $iCtrlW, $iCtrlH)
-    GUICtrlSetFont(-1, $iHeader, 800)
+    GUICtrlSetFont(-1, $iHeader, 700, 0, $UI_FONT)
     
     ; Initialize Preferences Group
     $iGroupH = $iRowH * 2 + $iP * 3
     $iX = $iP
     $iY += $iLblH * 2 + $iP
-    $hViewSettingsPreferGroup = GUICtrlCreateGroup("", $iX, $iY, $iContentW, $iGroupH)
+    $hViewSettingsPreferGroup = uiCard("", $iX, $iY, $iContentW, $iGroupH)
     
     ; Language Selector
     $iX = $iP * 3
@@ -84,7 +84,7 @@ Func viewSettingsCreate($hViewport, $iW, $iH)
     $hViewSettingsThemeLabel = GUICtrlCreateLabel("", $iX, $iItemY, $iLblW, $iLblH)
     $hViewSettingsThemeCombo = GUICtrlCreateCombo("", $iX + $iLblW, $iItemY - $iPx, $iInputW, $iLblH + $iPx * 2)
     GUICtrlSetData($hViewSettingsThemeCombo, "Light|Dark", ($sCurrentTheme = "dark" ? "Dark" : "Light"))
-    GUICtrlCreateGroup("", -99, -99, -99, -99)
+    uiCardEnd()
     
     viewSettingsApplyLang()
     viewSettingsApplyTheme()
