@@ -8,6 +8,7 @@ Change BRAND / TAGLINE / the colours below and run it again; then update the the
 boot menu text lines up with the panel drawn here.
 """
 import argparse
+import math
 import os
 import sys
 
@@ -87,6 +88,113 @@ def add(base, layer):
     return ImageChops.add(base, layer)
 
 
+# ---- four-leaf clover logo -------------------------------------------------------------------------
+GREEN_HI, GREEN_LO, GREEN_EDGE = (0, 255, 150), (0, 190, 95), (190, 255, 220)
+
+
+def heart_points(n=240):
+    """Heart outline with the tip at (0, 0) and the lobes above it (y grows downwards), height ~1."""
+    pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x, y))
+    ymin = min(p[1] for p in pts)
+    ymax = max(p[1] for p in pts)
+    h = ymax - ymin
+    # tip is the minimum y of the formula (bottom of the heart); put it at the origin, lobes pointing up
+    out = []
+    for x, y in pts:
+        u, v = x / h, -(y - ymin) / h          # v: 0 at the tip, ~ -1 at the lobes (y grows downwards)
+        if v < -0.5:                           # deepen the cleft between the two lobes
+            v += 0.22 * math.exp(-(u / 0.065) ** 2)
+        out.append((u, v))
+    return out
+
+
+def clover_layers(size, turn=45):
+    """Return (fill_mask, edge_mask, vein_mask) of a four-leaf clover with a curved stem, as L images."""
+    S = size * 4
+    cx, cy = S * 0.5, S * 0.46
+    leaf = S * 0.36
+    gap = S * 0.055
+    fill = Image.new("L", (S, S), 0)
+    edge = Image.new("L", (S, S), 0)
+    vein = Image.new("L", (S, S), 0)
+    hp = heart_points()
+    for k in range(4):
+        a = math.radians(turn + 90 * k)
+        ca, sa = math.cos(a), math.sin(a)
+        poly = []
+        for x, y in hp:
+            px, py = x * leaf * 1.0, y * leaf - gap          # leaf pointing up, its tip a little above the centre
+            # rotate so that "up" (0,-1) points along the direction angle a measured from up, clockwise
+            rx = px * ca - (-py) * sa
+            ry = px * sa + (-py) * ca
+            poly.append((cx + rx, cy - ry))
+        ImageDraw.Draw(fill).polygon(poly, fill=255)
+        ImageDraw.Draw(edge).line(poly + [poly[0]], fill=255, width=max(4, int(S * 0.014)), joint="curve")
+        tip = (cx + gap * math.sin(a), cy - gap * math.cos(a))
+        end = (cx + leaf * 0.55 * math.sin(a), cy - leaf * 0.55 * math.cos(a))
+        ImageDraw.Draw(vein).line([tip, end], fill=255, width=max(3, int(S * 0.010)))
+    # curved stem
+    stem = []
+    for i in range(60):
+        t = i / 59
+        x = cx + (S * 0.08) * math.sin(t * math.pi * 0.9) * (t ** 0.6)
+        y = cy + t * S * 0.40
+        stem.append((x, y))
+    ImageDraw.Draw(edge).line(stem, fill=255, width=max(4, int(S * 0.022)), joint="curve")
+    r = S * 0.016                                       # small node where the four leaves meet
+    ImageDraw.Draw(edge).ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+    return [m.resize((size, size), Image.LANCZOS) for m in (fill, edge, vein)]
+
+
+CLOVER_PAD = 0.3      # the glow needs room around the drawing: the returned image is (1 + 2 * pad) times larger
+
+
+def render_clover(size, glow=True):
+    """Neon-sign clover: glowing green tube (white-hot core), strong bloom, almost transparent inside.
+
+    The clover itself occupies size x size in the middle of the returned (larger, transparent-padded) image.
+    """
+    fill, edge, vein = clover_layers(size)
+    pad = int(size * CLOVER_PAD)
+    P = size + 2 * pad
+    line = ImageChops.lighter(edge, vein)
+    k = max(3, int(size * 0.016) | 1)
+
+    def padded(m):
+        big = Image.new("L", (P, P), 0)
+        big.paste(m, (pad, pad))
+        return big
+
+    fill, line = padded(fill), padded(line)
+    tube = line.filter(ImageFilter.MaxFilter(k))
+    out = Image.new("RGBA", (P, P), (0, 0, 0, 0))
+
+    def layer(mask, color):
+        out.alpha_composite(Image.merge("RGBA", (Image.new("L", (P, P), color[0]), Image.new("L", (P, P), color[1]),
+                                                 Image.new("L", (P, P), color[2]), mask)))
+
+    if glow:
+        layer(tube.filter(ImageFilter.GaussianBlur(size * 0.04)).point(lambda v: min(255, int(v * 1.7))), (0, 255, 110))
+        layer(tube.filter(ImageFilter.GaussianBlur(size * 0.013)).point(lambda v: min(255, int(v * 1.5))), (60, 255, 150))
+    layer(fill.point(lambda v: int(v * 0.10)), (0, 255, 140))          # faint tint inside the leaves
+    layer(tube, (40, 255, 150))                                         # coloured tube
+    layer(line, (225, 255, 240))                                        # hot core
+    return out
+
+
+def place_centered(base, layer, cx, cy):
+    """Composite an RGBA layer centred on (cx, cy) of an RGB image, clipping what falls outside."""
+    x, y = int(cx - layer.width / 2), int(cy - layer.height / 2)
+    out = base.convert("RGBA")
+    out.paste(layer.convert("RGB"), (x, y), layer.getchannel("A"))
+    return out.convert("RGB")
+
+
 def make_background(w, h, lay):
     s = h / 1080.0
 
@@ -140,9 +248,10 @@ def make_background(w, h, lay):
     img = add(img, glow(sep, 6 * s, ring_color, 1.3))
     img = Image.composite(ring_color, img, sep.point(lambda v: 255 if v > 200 else 0))
 
-    # 5. right column: wordmark + tagline
+    # 5. right column: clover, wordmark and tagline, all centred on the column
     col_l = px1 + 0.03 * w
     col_r = w * 0.97
+    mid = (col_l + col_r) / 2
     d = ImageDraw.Draw(img)
     size = 10
     while True:
@@ -151,10 +260,14 @@ def make_background(w, h, lay):
             break
         size += 2
     word_font = font("bahnschrift.ttf", size, "Bold")
-    y = mt
+    clover_size = int(min((col_r - col_l) * 0.74, 0.30 * h))
+    clover = render_clover(clover_size)
+    top = mt - 0.03 * h
+    img = place_centered(img, clover, mid, top + clover_size * 0.47)
+    y = top + clover_size * 0.98
     for word, color in zip(BRAND, (CYAN, MAGENTA)):
         m = Image.new("L", (w, h), 0)
-        ImageDraw.Draw(m).text((int(col_l), int(y)), word, font=word_font, fill=255)
+        ImageDraw.Draw(m).text((int(mid), int(y)), word, font=word_font, fill=255, anchor="mt")
         img = add(img, glow(m, 14 * s, Image.new("RGB", (w, h), color), 1.7))
         img = Image.composite(Image.new("RGB", (w, h), tuple(min(255, c + 90) for c in color)), img, m)
         y += size * 1.05
@@ -164,9 +277,25 @@ def make_background(w, h, lay):
     y += 0.025 * h
     tf = font("segoeui.ttf", max(14, size * 0.17))
     for t in TAGLINE:
-        d.text((int(col_l), int(y)), t, font=tf, fill=(150, 160, 210))
+        d.text((int(mid), int(y)), t, font=tf, fill=(150, 160, 210), anchor="mt")
         y += tf.size * 1.5
     return img
+
+
+def make_icon(path_ico, path_png):
+    """Application icon: neon clover on a dark rounded square (ICO with the usual sizes + a 512 px PNG)."""
+    S = 512
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ring = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(ring).rounded_rectangle((8, 8, S - 9, S - 9), 110, outline=255, width=6)
+    ImageDraw.Draw(img).rounded_rectangle((8, 8, S - 9, S - 9), 110, fill=(10, 14, 38, 255))
+    img.paste(gradient_h((S, S), [CYAN, VIOLET, MAGENTA]).convert("RGBA"), (0, 0), ring)
+    c = render_clover(int(S * 0.70))
+    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    layer.paste(c, (int(S / 2 - c.width / 2), int(S * 0.5 - c.height * 0.5 - S * 0.01)))
+    img.alpha_composite(Image.composite(layer, Image.new("RGBA", (S, S), (0, 0, 0, 0)), Image.new("L", (S, S), 255)))
+    img.save(path_png)
+    img.save(path_ico, sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (24, 24), (16, 16)])
 
 
 def make_select():
@@ -236,8 +365,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--only", help="build a single resolution, e.g. 1920x1080")
+    ap.add_argument("--icon", action="store_true", help="only write gui/assets/icons/LuckyClover.ico and .png")
     args = ap.parse_args()
 
+    icons = os.path.join(HERE, "..", "..", "gui", "assets", "icons")
+    make_icon(os.path.join(icons, "LuckyClover.ico"), os.path.join(icons, "LuckyClover.png"))
+    if args.icon:
+        return 0
     os.makedirs(OUT, exist_ok=True)
     for name, img in zip(("select_w.png", "select_c.png", "select_e.png"), make_select()):
         img.save(os.path.join(OUT, name))

@@ -32,13 +32,13 @@
 #include "gui/modules/scroll.au3"
 
 ; Compile
-#pragma compile(Icon, gui/assets/icons/AutoInstaller.ico)
+#pragma compile(Icon, gui/assets/icons/LuckyClover.ico)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Const
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-Global Const $rMainIconPath = @ScriptDir & "/gui/assets/icons/AutoInstaller.ico"
+Global Const $rMainIconPath = @ScriptDir & "/gui/assets/icons/LuckyClover.ico"
 
 Global Const $iMainW = 980
 Global Const $iMainH = 660

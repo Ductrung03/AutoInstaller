@@ -7,7 +7,7 @@
 #RequireAdmin
 #AutoIt3Wrapper_UseX64=y
 #pragma compile(Console, true)
-#pragma compile(Icon, gui/assets/icons/AutoInstaller.ico)
+#pragma compile(Icon, gui/assets/icons/LuckyClover.ico)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Includes
