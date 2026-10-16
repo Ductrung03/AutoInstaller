@@ -115,13 +115,13 @@ EndFunc
 
 Func viewHomeApplyLang()
     GUICtrlSetData($idViewHomeTitle, i18nGet("home.title", "Welcome to AutoInstaller"))
-    GUICtrlSetData($idViewHomeIntroLbl, i18nGet("home.intro", "Prepare a USB drive that installs Windows 11 and then your applications, settings and drivers without any input. Set each part in the views on the left, then copy everything to the USB drive in the Extract view."))
+    GUICtrlSetData($idViewHomeIntroLbl, i18nGet("home.intro", "Prepare a USB drive that installs Windows 10 or 11 and then your applications, settings and drivers without any input. Set each part in the views on the left, then copy everything to the USB drive in the Extract view."))
     GUICtrlSetData($hViewHomeGroup, i18nGet("home.group.title", "Current plan"))
     GUICtrlSetData($hViewHomeStepsGroup, i18nGet("home.steps.title", "How it works"))
     GUICtrlSetData($idViewHomeStepsLbl, i18nGet("home.steps.1", "1. Unattend, Apps, Drivers, Configure: choose what to set up, then press Save all.") & @CRLF & @CRLF & _
         i18nGet("home.steps.2", "2. Apps: tick the applications and press Download. Office 2016 uses your own files in apps/Office2016.") & @CRLF & @CRLF & _
         i18nGet("home.steps.3", "3. Extract: pick the Ventoy USB drive, press Copy to USB, then Copy Windows ISO if the drive has none.") & @CRLF & @CRLF & _
-        i18nGet("home.steps.4", "4. Boot the PC from the USB drive, choose Windows 11 and press Enter. Everything else is automatic."))
+        i18nGet("home.steps.4", "4. Boot the PC from the USB drive, choose Windows 10 or 11 and press Enter. Everything else is automatic."))
     viewHomeRefresh()
 EndFunc
 

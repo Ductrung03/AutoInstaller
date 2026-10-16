@@ -115,9 +115,14 @@ EndFunc
 ; Show whether the selected drive already holds the Windows ISO the Ventoy menu expects
 Func viewExtractRefreshIso()
     Local $sDrive = viewExtractSelectedDrive()
-    Local $sIso = $sDrive & "\Windows\Windows11\w11.iso"
-    If $sDrive <> "" And FileExists($sIso) Then
-        GUICtrlSetData($idViewExtractIsoLbl, StringReplace(i18nGet("extract.iso.found", "Windows ISO on the drive: found (%1 GB)"), "%1", Round(FileGetSize($sIso) / 1073741824, 1)))
+    Local $sFound = ""
+    For $iIso = 0 To 1
+        Local $sVer = ($iIso = 0 ? "11" : "10")
+        Local $sIso = $sDrive & "\Windows\Windows" & $sVer & "\w" & $sVer & ".iso"
+        If $sDrive <> "" And FileExists($sIso) Then $sFound &= (($sFound = "") ? "" : ", ") & "Windows " & $sVer & " (" & Round(FileGetSize($sIso) / 1073741824, 1) & " GB)"
+    Next
+    If $sFound <> "" Then
+        GUICtrlSetData($idViewExtractIsoLbl, StringReplace(i18nGet("extract.iso.found", "Windows ISO on the drive: %1"), "%1", $sFound))
     Else
         GUICtrlSetData($idViewExtractIsoLbl, i18nGet("extract.iso.missing", "Windows ISO on the drive: not found yet. Use Copy Windows ISO."))
     EndIf
@@ -164,7 +169,7 @@ Func viewExtractRun()
     EndIf
 EndFunc
 
-; Pick a Windows 11 ISO and copy it to <drive>:\Windows\Windows11\w11.iso, where the Ventoy menu looks for it
+; Pick a Windows 10 or 11 ISO and copy it to <drive>:\Windows\Windows<10|11>\w<10|11>.iso, where the Ventoy menu looks for it
 Func viewExtractCopyIso()
     Local $sDrive = viewExtractSelectedDrive()
     If $sDrive = "" Then
@@ -172,13 +177,18 @@ Func viewExtractCopyIso()
         Return
     EndIf
 
-    Local $sSource = FileOpenDialog(i18nGet("extract.iso.dialog", "Select the Windows 11 ISO"), @UserProfileDir, "ISO (*.iso)", $FD_FILEMUSTEXIST)
+    Local $sSource = FileOpenDialog(i18nGet("extract.iso.dialog", "Select the Windows 10 or Windows 11 ISO"), @UserProfileDir, "ISO (*.iso)", $FD_FILEMUSTEXIST)
     If @error Or $sSource = "" Then Return
 
-    Local $sDir = $sDrive & "\Windows\Windows11"
-    Local $sDest = $sDir & "\w11.iso"
+    ; The Ventoy menu looks for w10.iso and w11.iso: ask which one this ISO is (the name of the file says nothing reliable)
+    Local $iAsk = MsgBox(BitOR($MB_ICONQUESTION, $MB_YESNOCANCEL), i18nGet("extract.iso.title", "Windows ISO"), i18nGet("extract.iso.ask", "Is this a Windows 10 ISO? Yes = Windows 10, No = Windows 11, Cancel = stop."))
+    If $iAsk = $IDCANCEL Then Return
+    Local $sVer = ($iAsk = $IDYES ? "10" : "11")
+
+    Local $sDir = $sDrive & "\Windows\Windows" & $sVer
+    Local $sDest = $sDir & "\w" & $sVer & ".iso"
     If FileExists($sDest) Then
-        If MsgBox(BitOR($MB_ICONQUESTION, $MB_YESNO, $MB_DEFBUTTON2), i18nGet("extract.iso.title", "Windows ISO"), i18nGet("extract.iso.confirm", "w11.iso already exists on the drive. Replace it?")) <> $IDYES Then Return
+        If MsgBox(BitOR($MB_ICONQUESTION, $MB_YESNO, $MB_DEFBUTTON2), i18nGet("extract.iso.title", "Windows ISO"), StringReplace(i18nGet("extract.iso.confirm", "%1 already exists on the drive. Replace it?"), "%1", "w" & $sVer & ".iso")) <> $IDYES Then Return
     EndIf
 
     appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("extract.iso.running", "Copying the Windows ISO to the USB drive (several minutes)..."))
@@ -210,9 +220,9 @@ Func viewExtractApplyLang()
     GUICtrlSetTip($idViewExtractRunBtn, i18nGet("extract.run.tip", "Compile the programs and copy AutoInstaller, the unattend templates and the Ventoy configuration"))
     GUICtrlSetData($idViewExtractOpenBtn, i18nGet("extract.open.btn", "Open drive"))
     GUICtrlSetData($idViewExtractIsoBtn, i18nGet("extract.iso.btn", "Copy Windows ISO..."))
-    GUICtrlSetTip($idViewExtractIsoBtn, i18nGet("extract.iso.tip", "Pick a Windows 11 ISO and copy it to the drive as w11.iso"))
+    GUICtrlSetTip($idViewExtractIsoBtn, i18nGet("extract.iso.tip", "Pick a Windows 10 or 11 ISO and copy it to the drive as w10.iso or w11.iso"))
     viewExtractRefreshIso()
-    GUICtrlSetData($idViewExtractNoteLbl, i18nGet("extract.note", "Also copy a Windows 11 ISO to \Windows\Windows11\w11.iso on the USB drive. Only removable USB disks are accepted; the Ventoy menu and its automatic unattend selection are installed in \ventoy."))
+    GUICtrlSetData($idViewExtractNoteLbl, i18nGet("extract.note", "Also copy the Windows ISOs to \Windows\Windows11\w11.iso and \Windows\Windows10\w10.iso on the USB drive. Only removable USB disks are accepted; the Ventoy menu and its automatic unattend selection are installed in \ventoy."))
 EndFunc
 
 Func viewExtractToolBar()

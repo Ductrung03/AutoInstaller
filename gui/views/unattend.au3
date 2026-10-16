@@ -590,9 +590,19 @@ EndFunc
 ; asks for the disk): the two templates the Ventoy menu offers
 Func viewUnattendSaveTemplates()
     Local $oData = viewUnattendCollectToDict()
-    If Not unattendExportToFile($rUnattendAutoXml, $oData) Then Return False
-    $oData.Item("PartitionAutomation") = 0
-    Return unattendExportToFile($rUnattendDir & "Manual.xml", $oData)
+    Local $iAuto = $oData.Item("PartitionAutomation")
+    Local $sEdition = $oData.Item("Edition")
+
+    ; Second pair is for the Windows 10 ISO: same settings, edition name of the Windows 10 image
+    For $iWin = 11 To 10 Step -1
+        Local $sSuffix = ($iWin = 11 ? "" : "10")
+        $oData.Item("Edition") = StringReplace($sEdition, "Windows 11", "Windows " & $iWin)
+        $oData.Item("PartitionAutomation") = $iAuto
+        If Not unattendExportToFile($rUnattendDir & "AutoInstaller" & $sSuffix & ".xml", $oData) Then Return False
+        $oData.Item("PartitionAutomation") = 0
+        If Not unattendExportToFile($rUnattendDir & "Manual" & $sSuffix & ".xml", $oData) Then Return False
+    Next
+    Return True
 EndFunc
 
 Func viewUnattendCollectToDict()

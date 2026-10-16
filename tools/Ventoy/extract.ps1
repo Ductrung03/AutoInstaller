@@ -2,6 +2,7 @@
 #
 #   F:\ventoy\ventoy.json, theme, font   Ventoy menu (alias, tips, theme, automatic unattend selection)
 #   F:\AutoInstaller.xml, Manual.xml     unattend templates referenced by ventoy.json
+#   F:\AutoInstaller10.xml, Manual10.xml the same for the Windows 10 ISO (\Windows\Windows10\w10.iso)
 #   F:\AutoInstaller\                    run.exe, apps, drivers, confwin, report (found again by its marker file)
 #   F:\Windows\Windows11\w11.iso         the Windows 11 ISO: copy it yourself (not touched here)
 #
@@ -93,10 +94,27 @@ $software = Join-Path $target 'AutoInstaller'
 Write-Host "`nCopying the software tree to $software" -ForegroundColor Cyan
 if (-not $DryRun) { New-Item -ItemType Directory -Force -Path $software | Out-Null }
 foreach ($file in 'run.exe', 'autoinstaller.marker', 'config.ini') { Copy-One (Join-Path $repo $file) (Join-Path $software $file) }
-foreach ($dir in 'apps', 'drivers', 'confwin', 'report') { Copy-Tree (Join-Path $repo $dir) (Join-Path $software $dir) }
+function Read-Ini([string] $Path) {
+    $ini = @{}
+    $section = ''
+    foreach ($line in Get-Content -LiteralPath $Path) {
+        if ($line -match '^\[(.+)\]\s*$') { $section = $Matches[1]; $ini[$section] = @{} }
+        elseif ($section -and $line -match '^([^#;=]+)=(.*)$') { $ini[$section][$Matches[1].Trim()] = $Matches[2].Trim() }
+    }
+    return $ini
+}
+
+# apps: only the folders of the applications switched on in apps\config.ini (install=true), plus the files at the root of apps
+$appsIni = Read-Ini (Join-Path $repo 'apps\config.ini')
+$appsFrom = Join-Path $repo 'apps'; $appsTo = Join-Path $software 'apps'
+Get-ChildItem -LiteralPath $appsFrom -File | Where-Object { $_.Extension -ne '.au3' -and $_.Name -notin '.gitignore', 'README.md' } | ForEach-Object { Copy-One $_.FullName (Join-Path $appsTo $_.Name) }
+foreach ($name in ($appsIni.Keys | Where-Object { $_ -ne 'Configuration' -and $appsIni[$_]['install'] -eq 'true' } | Sort-Object)) {
+    if (Test-Path -LiteralPath (Join-Path $appsFrom $name)) { Copy-Tree (Join-Path $appsFrom $name) (Join-Path $appsTo $name) } else { Write-Warn "App $name is switched on but has no folder in apps" }
+}
+foreach ($dir in 'drivers', 'confwin', 'report') { Copy-Tree (Join-Path $repo $dir) (Join-Path $software $dir) }
 
 Write-Host "`nCopying the unattend templates to $target" -ForegroundColor Cyan
-foreach ($file in 'AutoInstaller.xml', 'Manual.xml') { Copy-One (Join-Path $repo "unattend\$file") (Join-Path $target $file) }
+foreach ($file in 'AutoInstaller.xml', 'Manual.xml', 'AutoInstaller10.xml', 'Manual10.xml') { Copy-One (Join-Path $repo "unattend\$file") (Join-Path $target $file) }
 
 if (-not $SkipVentoy) {
     Write-Host "`nCopying the Ventoy configuration to ${Drive}:\ventoy" -ForegroundColor Cyan
@@ -120,25 +138,17 @@ Write-Host ''
 if (-not $DryRun) {
     $required = 'AutoInstaller\run.exe', 'AutoInstaller\autoinstaller.marker', 'AutoInstaller\apps\config.ini',
                 'AutoInstaller\drivers\install-drivers.ps1', 'AutoInstaller\confwin\configure-windows.ps1',
-                'AutoInstaller\report\report.ps1', 'AutoInstaller.xml', 'Manual.xml'
+                'AutoInstaller\report\report.ps1', 'AutoInstaller.xml', 'Manual.xml', 'AutoInstaller10.xml', 'Manual10.xml'
     if (-not $SkipVentoy) { $required += 'ventoy\ventoy.json' }
     $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $target $_)) })
     if ($missing.Count -gt 0) { Stop-Extract ('Missing after copy: ' + ($missing -join ', ')) }
     Write-Ok 'All required files are on the drive.'
 }
 
-$iso = Join-Path $target 'Windows\Windows11\w11.iso'
-if (Test-Path -LiteralPath $iso) { Write-Ok "Windows ISO found: ${Drive}:\Windows\Windows11\w11.iso" }
-else { Write-Warn "No Windows ISO yet. Copy a Windows 11 ISO to ${Drive}:\Windows\Windows11\w11.iso" }
-
-function Read-Ini([string] $Path) {
-    $ini = @{}
-    $section = ''
-    foreach ($line in Get-Content -LiteralPath $Path) {
-        if ($line -match '^\[(.+)\]\s*$') { $section = $Matches[1]; $ini[$section] = @{} }
-        elseif ($section -and $line -match '^([^#;=]+)=(.*)$') { $ini[$section][$Matches[1].Trim()] = $Matches[2].Trim() }
-    }
-    return $ini
+foreach ($v in '11', '10') {
+    $rel = "Windows\Windows$v\w$v.iso"
+    if (Test-Path -LiteralPath (Join-Path $target $rel)) { Write-Ok "Windows $v ISO found: ${Drive}:\$rel" }
+    else { Write-Warn "No Windows $v ISO yet. Copy one to ${Drive}:\$rel" }
 }
 
 $apps = Read-Ini (Join-Path $repo 'apps\config.ini')

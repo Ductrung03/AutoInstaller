@@ -62,9 +62,9 @@ Func viewHelpApplyLang()
         i18nGet("help.step1", "1. Unattend: choose edition, language, disks, accounts and what to remove, then Save.") & @CRLF & @CRLF & _
         i18nGet("help.step2", "2. Apps: tick the applications, Download their setup files, then Save.") & @CRLF & @CRLF & _
         i18nGet("help.step3", "3. Configure and Drivers: adjust the Windows settings and drivers, then Save.") & @CRLF & @CRLF & _
-        i18nGet("help.step4", "4. Install Ventoy on the USB drive (Ventoy2Disk.exe) and copy a Windows 11 ISO to \Windows\Windows11\w11.iso on it.") & @CRLF & @CRLF & _
+        i18nGet("help.step4", "4. Install Ventoy on the USB drive (Ventoy2Disk.exe) and copy the Windows 11 and/or Windows 10 ISO to \Windows\Windows11\w11.iso and \Windows\Windows10\w10.iso on it.") & @CRLF & @CRLF & _
         i18nGet("help.step5", "5. Extract: pick the USB drive and press Copy to USB. Try Dry run first to see what is copied.") & @CRLF & @CRLF & _
-        i18nGet("help.step6", "6. Boot the target PC from the USB drive, choose Windows 11 in the Ventoy menu and press Enter. Windows installs by itself, even on a PC without TPM.") & @CRLF & @CRLF & _
+        i18nGet("help.step6", "6. Boot the target PC from the USB drive, choose Windows 11 or Windows 10 in the Ventoy menu and press Enter. Windows installs by itself, even on a PC without TPM.") & @CRLF & @CRLF & _
         i18nGet("help.step7", "7. After the first logon a console window installs the applications, configures Windows and installs drivers. The report is saved as C:\AutoInstaller\report.md."))
 EndFunc
 

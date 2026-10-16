@@ -78,9 +78,9 @@ Func viewVentoyApplyLang()
     GUICtrlSetData($hViewVentoyGroup, i18nGet("ventoy.group.title", "Boot menu of the USB drive"))
     GUICtrlSetData($idViewVentoyInfoLbl, i18nGet("ventoy.info.line1", "Install Ventoy on the USB drive first (Ventoy2Disk.exe), then use the Extract view.") & @CRLF & @CRLF & _
         i18nGet("ventoy.info.line2", "Expected on the USB drive:") & @CRLF & _
-        i18nGet("ventoy.info.line3", "  \Windows\Windows11\w11.iso    the Windows 11 ISO listed in the menu") & @CRLF & _
-        i18nGet("ventoy.info.line4", "  \AutoInstaller.xml    unattend template, chosen automatically after 10 seconds") & @CRLF & _
-        i18nGet("ventoy.info.line5", "  \Manual.xml    unattend template where you choose the disk yourself") & @CRLF & _
+        i18nGet("ventoy.info.line3", "  \Windows\Windows11\w11.iso, \Windows\Windows10\w10.iso    the Windows ISOs listed in the menu") & @CRLF & _
+        i18nGet("ventoy.info.line4", "  \AutoInstaller.xml, AutoInstaller10.xml    unattend template, chosen automatically after 10 seconds") & @CRLF & _
+        i18nGet("ventoy.info.line5", "  \Manual.xml, Manual10.xml    unattend template where you choose the disk yourself") & @CRLF & _
         i18nGet("ventoy.info.line6", "  \AutoInstaller\    run.exe with the application, driver and configuration files"))
     GUICtrlSetData($idViewVentoyJsonBtn, i18nGet("ventoy.json.btn", "Open ventoy.json"))
     GUICtrlSetTip($idViewVentoyJsonBtn, i18nGet("ventoy.json.tip", "Menu names, tips, theme and automatic unattend selection"))
