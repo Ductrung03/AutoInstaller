@@ -459,10 +459,10 @@ Func viewAppsToolBar()
 EndFunc
 
 Func viewAppsApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewApps)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewApps)
 
     GUICtrlSetColor($idViewAppsTitle, themeColor("text.primary"))
-    GUICtrlSetBkColor($idViewAppsTitle, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($idViewAppsTitle, themeColor("main.page.bg"))
 
     GUICtrlSetColor($idViewAppsAvailableLbl, themeColor("text.primary"))
     GUICtrlSetBkColor($idViewAppsAvailableLbl, themeColor("main.view.bg"))

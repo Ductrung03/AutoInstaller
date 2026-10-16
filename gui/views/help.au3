@@ -73,10 +73,10 @@ Func viewHelpToolBar()
 EndFunc
 
 Func viewHelpApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewHelp)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewHelp)
 
     GUICtrlSetColor($idViewHelpTitle, themeColor("text.primary"))
-    GUICtrlSetBkColor($idViewHelpTitle, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($idViewHelpTitle, themeColor("main.page.bg"))
     GUICtrlSetColor($idViewHelpStepsLbl, themeColor("text.secondary"))
     GUICtrlSetBkColor($idViewHelpStepsLbl, themeColor("main.view.bg"))
 EndFunc

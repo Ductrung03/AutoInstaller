@@ -230,7 +230,7 @@ Func viewExtractToolBar()
 EndFunc
 
 Func viewExtractApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewExtract)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewExtract)
 
     Local $aLabels[6] = [$idViewExtractTitle, $idViewExtractDriveLbl, $idViewExtractDryCkbx, $idViewExtractNoBuildCkbx, $idViewExtractNoteLbl, $idViewExtractIsoLbl]
     For $i = 0 To UBound($aLabels) - 1

@@ -1077,10 +1077,10 @@ Func viewUnattendToolBar()
 EndFunc
 
 Func viewUnattendApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewUnattend)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewUnattend)
     
     GUICtrlSetColor($idViewUnattendTitle, themeColor("text.primary"))
-    GUICtrlSetBkColor($idViewUnattendTitle, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($idViewUnattendTitle, themeColor("main.page.bg"))
 
     GUICtrlSetBkColor($idViewUnattendPartitionManSlider, themeColor("main.view.bg"))
     GUICtrlSetBkColor($idViewUnattendOOBEPrivacySlider, themeColor("main.view.bg"))

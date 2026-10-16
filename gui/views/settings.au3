@@ -113,10 +113,10 @@ Func viewSettingsToolBar()
 EndFunc
 
 Func viewSettingsApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewSettings)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewSettings)
     
     GUICtrlSetColor($hViewSettingsTitle, themeColor("text.primary"))
-    GUICtrlSetBkColor($hViewSettingsTitle, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($hViewSettingsTitle, themeColor("main.page.bg"))
     
     GUICtrlSetColor($hViewSettingsLangLabel, themeColor("text.secondary"))
     GUICtrlSetBkColor($hViewSettingsLangLabel, themeColor("main.view.bg"))

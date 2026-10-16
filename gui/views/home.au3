@@ -130,10 +130,10 @@ Func viewHomeToolBar()
 EndFunc
 
 Func viewHomeApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewHome)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewHome)
 
     GUICtrlSetColor($idViewHomeTitle, themeColor("text.primary"))
-    GUICtrlSetBkColor($idViewHomeTitle, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($idViewHomeTitle, themeColor("main.page.bg"))
     GUICtrlSetColor($idViewHomeIntroLbl, themeColor("text.secondary"))
     GUICtrlSetBkColor($idViewHomeIntroLbl, themeColor("main.view.bg"))
     GUICtrlSetColor($idViewHomeStatusLbl, themeColor("text.primary"))

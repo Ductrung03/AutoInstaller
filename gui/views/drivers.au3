@@ -117,7 +117,7 @@ Func viewDriversToolBar()
 EndFunc
 
 Func viewDriversApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewDrivers)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewDrivers)
 
     Local $aLabels[4] = [$idViewDriversTitle, $idViewDriversEnableCkbx, $idViewDriversSdioLbl, $idViewDriversNoteLbl]
     For $i = 0 To UBound($aLabels) - 1

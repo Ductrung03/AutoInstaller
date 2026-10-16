@@ -367,6 +367,7 @@ EndFunc
 Func appView($hTargetPage)
     scrollActivateCanvas($hTargetPage)
     $g_hCurrentView = $hTargetPage
+    uiRequestRegions()
     For $i = 0 To $iNavViewBtnRow - 1
         If $a_hNavView[$i] = $hTargetPage Then uiNavSetActive($a_iNavItem[$i])
     Next
@@ -408,6 +409,7 @@ appApplyTheme()
 appSetStatus(i18nGet("status.welcome", "Welcome to AutoInstaller"))
 appView($hViewHome)
 GUISetState(@SW_SHOW, $hMain)
+uiRequestRegions()
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Loop

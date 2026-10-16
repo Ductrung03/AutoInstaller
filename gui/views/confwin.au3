@@ -214,7 +214,7 @@ Func viewConfwinToolBar()
 EndFunc
 
 Func viewConfwinApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewConfwin)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewConfwin)
 
     Local $aLabels[5] = [$idViewConfwinTitle, $idViewConfwinEnableCkbx, $idViewConfwinDescLbl, $idViewConfwinValueLbl, $idViewConfwinValueInput]
     For $i = 0 To UBound($aLabels) - 1

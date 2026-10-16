@@ -95,10 +95,10 @@ Func viewVentoyToolBar()
 EndFunc
 
 Func viewVentoyApplyTheme()
-    GUISetBkColor(themeColor("main.view.bg"), $hViewVentoy)
+    GUISetBkColor(themeColor("main.page.bg"), $hViewVentoy)
 
     GUICtrlSetColor($idViewVentoyTitle, themeColor("text.primary"))
-    GUICtrlSetBkColor($idViewVentoyTitle, themeColor("main.view.bg"))
+    GUICtrlSetBkColor($idViewVentoyTitle, themeColor("main.page.bg"))
     GUICtrlSetColor($idViewVentoyInfoLbl, themeColor("text.secondary"))
     GUICtrlSetBkColor($idViewVentoyInfoLbl, themeColor("main.view.bg"))
 EndFunc

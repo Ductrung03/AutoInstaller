@@ -50,6 +50,45 @@ Global $g_hUiLastHover = 0
 Global $g_hUiRefreshTimer = TimerInit()
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Modules/UI - rounded corners
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+; The window region of a control is reset when its GUI window is shown, so the shapes are only recorded here
+; and applied by uiApplyRegions() once the windows are visible (after the first show and on every view change)
+Global Const $UI_MAX_ROUND = 600
+Global $g_aUiRound[$UI_MAX_ROUND][4]
+Global $g_iUiRoundCount = 0
+
+; Round the corners of a label of $iW x $iH with radius $iR
+Func _uiRound($id, $iW, $iH, $iR)
+    If $g_iUiRoundCount >= $UI_MAX_ROUND Then Return
+    $g_aUiRound[$g_iUiRoundCount][0] = $id
+    $g_aUiRound[$g_iUiRoundCount][1] = $iW
+    $g_aUiRound[$g_iUiRoundCount][2] = $iH
+    $g_aUiRound[$g_iUiRoundCount][3] = $iR
+    $g_iUiRoundCount += 1
+EndFunc
+
+; Ask for the regions to be applied from the main loop a moment from now: showing a window completes
+; asynchronously and would reset regions set right after GUISetState
+Global $g_hUiRegionTimer = 0
+Func uiRequestRegions()
+    $g_hUiRegionTimer = TimerInit()
+EndFunc
+
+; Clip every recorded control to its rounded rectangle (the window region)
+Func uiApplyRegions()
+    For $i = 0 To $g_iUiRoundCount - 1
+        Local $hCtrl = GUICtrlGetHandle($g_aUiRound[$i][0])
+        If Not IsHWnd($hCtrl) Then ContinueLoop
+        Local $iR2 = $g_aUiRound[$i][3] * 2
+        Local $aRgn = DllCall("gdi32.dll", "handle", "CreateRoundRectRgn", "int", 0, "int", 0, "int", $g_aUiRound[$i][1] + 1, "int", $g_aUiRound[$i][2] + 1, "int", $iR2, "int", $iR2)
+        If @error Or Not IsArray($aRgn) Then ContinueLoop
+        DllCall("user32.dll", "int", "SetWindowRgn", "hwnd", $hCtrl, "handle", $aRgn[0], "bool", True)
+    Next
+EndFunc
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Modules/UI - colors
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -86,6 +125,7 @@ Func uiButton($sText, $iX, $iY, $iW, $iH, $iKind = 0)
     Local $id = GUICtrlCreateLabel($sText, $iX, $iY, $iW, $iH, BitOR($SS_CENTER, $SS_CENTERIMAGE, $SS_NOTIFY))
     GUICtrlSetFont($id, 9, $iKind = $UI_BTN_PRIMARY ? 700 : 400, 0, $UI_FONT)
     GUICtrlSetCursor($id, 0)
+    _uiRound($id, $iW, $iH, 9)
     If $g_iUiBtnCount < $UI_MAX_BTN Then
         Local $n = $g_iUiBtnCount
         $g_aUiBtn[$n][$UI_B_ID] = $id
@@ -135,6 +175,8 @@ EndFunc
 Func uiCard($sTitle, $iX, $iY, $iW, $iH)
     Local $idBorder = GUICtrlCreateLabel("", $iX, $iY, $iW, $iH)
     Local $idFill = GUICtrlCreateLabel("", $iX + 1, $iY + 1, $iW - 2, $iH - 2)
+    _uiRound($idBorder, $iW, $iH, 14)
+    _uiRound($idFill, $iW - 2, $iH - 2, 13)
     ; Only the creation order matters for the grouping, so the group is a hidden 1x1 control
     Local $idGroup = GUICtrlCreateGroup("", $iX, $iY, 1, 1)
     GUICtrlSetState($idGroup, $GUI_HIDE)
@@ -172,6 +214,7 @@ Func uiNavItem($sGlyph, $sText, $iX, $iY, $iW, $iH)
     If $g_iUiNavCount >= $UI_MAX_NAV Then Return -1
     Local $n = $g_iUiNavCount
     Local $idBg = GUICtrlCreateLabel("", $iX, $iY, $iW, $iH, $SS_NOTIFY)
+    _uiRound($idBg, $iW, $iH, 11)
     Local $idBar = GUICtrlCreateLabel("", $iX, $iY + 8, 3, $iH - 16)
     Local $idIcon = GUICtrlCreateLabel($sGlyph, $iX + 12, $iY, 30, $iH, BitOR($SS_CENTER, $SS_CENTERIMAGE, $SS_NOTIFY))
     GUICtrlSetFont($idIcon, 12, 400, 0, $UI_ICON_FONT)
@@ -260,6 +303,10 @@ EndFunc
 
 ; Call from the main loop: hover colors, and the disabled look of buttons whose state was changed with GUICtrlSetState
 Func uiTick()
+    If $g_hUiRegionTimer <> 0 And TimerDiff($g_hUiRegionTimer) > 150 Then
+        $g_hUiRegionTimer = 0
+        uiApplyRegions()
+    EndIf
     Local $hWnd = _uiWindowUnderCursor()
     Local $bRefresh = (TimerDiff($g_hUiRefreshTimer) > 300)
 
