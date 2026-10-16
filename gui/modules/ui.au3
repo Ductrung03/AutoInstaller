@@ -251,7 +251,8 @@ EndFunc
 Func _uiWindowUnderCursor()
     Local $aPos = MouseGetPos()
     If @error Then Return 0
-    Local $iPacked = BitOR(BitAND($aPos[0], 0xFFFFFFFF), BitShift($aPos[1], -32))
+    ; POINT by value on x64: x in the low 32 bits, y in the high 32 bits (BitShift is 32-bit, so multiply instead)
+    Local $iPacked = BitAND($aPos[0], 0xFFFFFFFF) + $aPos[1] * 4294967296
     Local $aRet = DllCall("user32.dll", "hwnd", "WindowFromPoint", "int64", $iPacked)
     If @error Or Not IsArray($aRet) Then Return 0
     Return $aRet[0]

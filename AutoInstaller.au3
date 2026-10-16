@@ -107,7 +107,7 @@ $iX = 0
 $iY = 0
 $iW = $iMainW
 $iH = $iMainH
-Global $hMain = GUICreate(i18nGet("main.title", "AutoInstaller - Automate Windows 11 Installation"), $iW, $iH, -1, -1)
+Global $hMain = GUICreate(i18nGet("main.title", "AutoInstaller - Automate Windows 10/11 Installation"), $iW, $iH, -1, -1)
 GUISetIcon($rMainIconPath, -1, $hMain)
 GUISetFont(9, 400, 0, $UI_FONT)
 
@@ -138,6 +138,9 @@ Global $a_iNavY[$iNavViewBtnRow] = [98, 142, 186, 230, 274, 350, 394, $iUsableH 
 For $i = 0 To $iNavViewBtnRow - 1
     $a_iNavItem[$i] = uiNavItem($a_sNavGlyph[$i], "", 10, $a_iNavY[$i], $iNavW - 20, 40)
 Next
+; The sidebar background label covers the whole column and is above the entries in the z-order, so it swallowed the
+; real mouse clicks (only synthetic ControlClick reached the entries): a disabled control is skipped by hit-testing
+GUICtrlSetState($idSideBg, $GUI_DISABLE)
 
 ; 4. Instantiate View (a thin border line frames the page)
 Global $a_idViewBorder[4]
@@ -197,8 +200,8 @@ _GUICtrlStatusBar_Resize($hStatusBar)
 
 ; 8. Central App State Controllers
 Func appApplyLanguage()
-    WinSetTitle($hMain, "", i18nGet("main.title", "AutoInstaller - Automate Windows 11 Installation"))
-    GUICtrlSetData($idSideSub, i18nGet("main.subtitle", "Windows 11 setup kit"))
+    WinSetTitle($hMain, "", i18nGet("main.title", "AutoInstaller - Automate Windows 10/11 Installation"))
+    GUICtrlSetData($idSideSub, i18nGet("main.subtitle", "Windows 10/11 setup kit"))
     GUICtrlSetData($idSideSecSetup, StringUpper(i18nGet("main.nav.setup", "Set up")))
     GUICtrlSetData($idSideSecUsb, StringUpper(i18nGet("main.nav.usb", "USB drive")))
     uiNavSetText($a_iNavItem[0], i18nGet("home.btn.title", "Home"))
