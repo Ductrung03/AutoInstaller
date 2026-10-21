@@ -1,199 +1,236 @@
-# <img src="gui/assets/icons/AutoInstaller.ico" width="32" height="32" valign="bottom"  /> AUTOINSTALLER
+﻿# <img src="gui/assets/icons/AutoInstaller.ico" width="32" height="32" valign="bottom" /> AutoInstaller
 
 ![Version](https://img.shields.io/badge/version-0.2.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![Status](https://img.shields.io/badge/status-in_development-orange)
 
-`AutoInstaller` is a comprehensive automation solution for a **fresh Windows 11 installation** with third-party apps, drivers, and configurations.
+AutoInstaller prepares a Ventoy USB drive for a fresh Windows installation, then installs selected applications, applies Windows settings, installs drivers and generates a report after the first logon. An AutoIt GUI manages the configuration; AutoIt and PowerShell run the post-installation steps.
 
----
-## **🚨IMPORTANT:** The `main` branch (v0.2.0) now runs from the USB drive to a finished PC and was tested in a VMware virtual machine; testing on real hardware is still pending. The previous script-based version is on the `dev` branch.
+**Status:** v0.2.0 is in development. The USB workflow has been tested in VMware, including an offline installation with six applications. Real hardware testing is still pending. Windows 10 templates are included, but the recorded end-to-end tests cover Windows 11.
 
-## 📖 TABLE OF CONTENTS
+## Contents
 
-| No. | Section |
-|---|---|
-| 0 | [Why AutoInstaller](#why-autoinstaller) |
-| 1 | [Main Features](#main-features) |
-| 2 | [Project Structure](#project-structure) |
-| 3 | [Getting Start](#getting-start) |
-| 4 | [Incoming Features](#incoming-features) |
-| 5 | [Changelog](#changelog) |
-| 6 | [Known Issues](#known-issues) |
-| 7 | [References](#references) |
-| 8 | [License & Disclaimer](#license) |
-| 9 | [Contribution](#contribution) |
+- [Why AutoInstaller](#why-autoinstaller)
+- [Features](#features)
+- [GUI screenshots](#gui-screenshots)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [Configuration and execution](#configuration-and-execution)
+- [Reports and troubleshooting](#reports-and-troubleshooting)
+- [Development](#development)
+- [Known limitations](#known-limitations)
+- [References](#references)
+- [License and third-party software](#license-and-third-party-software)
+- [Contributing](#contributing)
 
-<br clear="left"/>
+## Why AutoInstaller
 
----
+Instead of distributing a cloned Windows image with preinstalled software and drivers, AutoInstaller starts from a Windows ISO and applies the settings and installers you select. The configuration and scripts can be inspected and adjusted before deployment.
 
-## <a id="why-autoinstaller"></a>💡 WHY AUTOINSTALLER?
+## Features
 
-> **Ever heard of `GHOST`?**
+- **Configuration GUI:** Home, Unattend, Apps, Configure, Drivers, Ventoy, Extract, Settings and Help pages; English and Vietnamese translations; light and dark themes.
+- **Unattended setup:** Windows edition, regional settings, keyboard layout, accounts, disk layout, hardware-check bypass options, privacy settings and bloatware removal. Saving generates both automatic and manual disk-selection templates for Windows 11 and Windows 10.
+- **Applications:** selection, downloads and desktop shortcuts configured in the GUI. The runner supports parallel installation, retries, timeouts and Windows Installer busy handling. Each application has its own mini-installer sharing `apps/lib.au3`.
+- **Offline packages:** downloaded installers are copied to the USB drive. Office 2016 can use a local Office Deployment Tool source; fonts and WinRAR license files are supplied separately by the user.
+- **Windows configuration:** File Explorer, taskbar, Start menu, privacy, desktop icons, wallpaper, region and other settings from `confwin/config.ini`.
+- **Drivers:** SDIO when available, with Windows Update fallback. The driver step supports restart and resume using a local copy and a scheduled task.
+- **USB preparation:** build the deployment executables, copy selected application folders and configuration, install the Ventoy menu assets, and copy a Windows ISO from the GUI. Dry run previews the deployment copy.
+- **Reporting:** `C:\AutoInstaller\report.md` collects setup, application, Windows configuration and driver results.
 
-It is an "old school" solution to `clone` a machine to another one. A clone image might have Windows pre-installed, all the applications, drivers, and configurations you need. Easy to deploy, fast to restore, just a USB and you are good to go. However, if you are installing a fresh Windows from an shared image, think about it:
+## GUI screenshots
 
-|**Potential Risks**|
-|---|
-|How about the `hardware configuration` is not the same? The drivers might *not be compatible* with the new machine. Good luck with `BSOD`!|
-|Or, you don't like the idea of *sharing a cloned OS* with someone else? How about the `personalization`? How about the `privacy`? How about the `bloatware`? You may not want to share your custom configuration with others.|
-|Or, the `corrupted` image that includes a `funny virus/malware`? You might not know *what has been added* in the image.|
+Captured from the current AutoIt GUI. The selected applications, package readiness and USB status reflect the preparation PC at capture time; they are not installation results.
 
-***Do you really trust the distributor?***
+| Home — light theme | Home — dark theme |
+| :---: | :---: |
+| [![Home in the light theme](docs/preview/gui-home-light.png)](docs/preview/gui-home-light.png) | [![Home in the dark theme](docs/preview/gui-home-dark.png)](docs/preview/gui-home-dark.png) |
 
-> **Here comes `AutoInstaller`**
+| Unattend settings | Application selection |
+| :---: | :---: |
+| [![Windows edition and regional settings](docs/preview/gui-unattend-light.png)](docs/preview/gui-unattend-light.png) | [![Application selection, shortcuts and package readiness](docs/preview/gui-apps-light.png)](docs/preview/gui-apps-light.png) |
 
-Your machine, *your own personalized Windows*, softwares and configuration in your hand, fully installed with automation scripts.
+| Windows configuration | USB preparation |
+| :---: | :---: |
+| [![Post-installation Windows settings](docs/preview/gui-configure-light.png)](docs/preview/gui-configure-light.png) | [![USB selection, dry run and Windows ISO copy](docs/preview/gui-extract-light.png)](docs/preview/gui-extract-light.png) |
 
-## <a id="main-features"></a>✨ MAIN FEATURES
+Click a screenshot to view it at full size.
 
-[AutoInstaller](https://github.com/1172005thinh/AutoInstaller) is a complete automation of fresh Windows installation, this tool provides:
+### Ventoy theme previews
 
-1. **A custom bootable USB drive** with [Ventoy](https://www.ventoy.net/en/index.html) supporting:
-    - A custom boot menu theme [LuckyBoot](tools/Ventoy/AutoInstaller/theme/LuckyBoot) (neon style, generated by `tools/Ventoy/make_theme.py`):
+The Ventoy menu uses the [LuckyBoot theme](tools/Ventoy/AutoInstaller/theme/LuckyBoot) and [ventoy.json](tools/Ventoy/AutoInstaller/ventoy.json). The existing boot-menu previews are shown below, separately from the configuration GUI.
 
-        | Dark Theme Preview | Light Theme Preview |
-        | :---: | :---: |
-        | ![Dark Theme Preview](docs/preview/preview_dark43.png) | ![Light Theme Preview](docs/preview/preview_light43.png) |
+| Dark theme preview | Light theme preview |
+| :---: | :---: |
+| ![Dark theme preview](docs/preview/preview_dark43.png) | ![Light theme preview](docs/preview/preview_light43.png) |
 
-    - A custom Ventoy configuration [ventoy.json](tools/Ventoy/AutoInstaller/ventoy.json) with pre-defined `Menu Alias`, `Menu Tips`, `Themes`, `Menu Class`, and `Auto-select` with [unattend scripts](Unattend):
-        + **Menu Alias**: Replace the default image name with a custom name.
-        + **Menu Tips**: Display a short description of the image.
-        + **Themes**: Apply a custom theme to the boot menu with integrated [fonts](tools/Ventoy/AutoInstaller/font/cascadia-code).
-        + **Menu Class**: To add [icons](tools/Ventoy/AutoInstaller/theme/LuckyBoot/icons) to existing images.
-        + **Unattend scripts**: Overall, these unattend scripts provides:
-            + Installing Windows hands-off
-            + Bypassing Windows 11 Hardware checks (TPM 2.0, Secure Boot, RAM, CPU, etc.)
-            + Automatic/Manual disks, partitions selection/creation
-            + Setting up Windows with your preferences (language, timezone, keyboard layout, etc.)
-            + Creating a local user account
-            + Disabling BitLocker
-            + Remove bloatwares
-            + And a lot more
-        + About Ventoy Plugin, please refer to [Ventoy Plugin Docs](https://www.ventoy.net/en/plugin_entry.html) for more information.
-2. **🏗️ Underconstruction...**
-
-## <a id="project-structure"></a>📁 PROJECT STRUCTURE
+## Project structure
 
 ```text
 AutoInstaller/
-├── AutoInstaller.au3        GUI (views, modules, assets under gui/)
-├── run.au3                  run.exe: apps -> Windows configuration -> drivers -> report, on the installed PC
-├── config.ini               which of those steps run
-├── autoinstaller.marker     lets run.exe and the scripts find this folder on any drive
-├── apps/                    applications: config.ini, download.au3, run.au3, <App>/install.au3 mini-installers
-├── drivers/                 install-drivers.ps1 (SDIO or Windows Update), sdio/ for your SDIO files
-├── confwin/                 configure-windows.ps1 and its config.ini
-├── report/                  report.ps1 -> C:\AutoInstaller\report.md
-├── unattend/                sample.xml, AutoInstaller.xml, Manual.xml
-├── tools/                   dev tools, Ventoy configuration/theme and extract.ps1
-└── docs/                    previews
+|-- AutoInstaller.au3       Configuration GUI entry point
+|-- run.au3                 Post-installation orchestrator (compiled as run.exe)
+|-- config.ini              Enable/disable apps, Windows configuration and drivers
+|-- autoinstaller.marker    Locate the deployment folder across drive letters
+|-- gui/
+|   |-- views/              GUI pages
+|   |-- modules/            Configuration, XML, INI, translation and UI helpers
+|   `-- assets/             Translations, themes, CSV datasets and icons
+|-- apps/                   App configuration, downloader, runner and mini-installers
+|-- confwin/                Windows configuration script and config.ini
+|-- drivers/                Driver script and optional sdio/ payload
+|-- report/                 Markdown report generator
+|-- unattend/               Sample and generated Windows 11/10 answer files
+|-- tools/
+|   |-- AutoInstaller/      AutoIt checks/build and Python resource managers
+|   `-- Ventoy/             USB copy script, Ventoy configuration and theme tools
+|-- docs/                   Previews and VMware testing instructions
+`-- CHANGELOG.md            Changes and recorded testing
 ```
 
-<br clear="left"/>
+## Getting started
 
----
+### Requirements
 
-## <a id="getting-start"></a>🚀 GETTING START
+On the preparation PC:
 
-### <a id="requirements"></a>📋 REQUIREMENTS
+- Windows with AutoIt3, including its x64 interpreter and compiler, and Windows PowerShell 5.1.
+- A USB drive with Ventoy already installed and enough space for your ISO and selected installers.
+- Your own Windows ISO. The default menu paths are listed below.
+- Internet access to download application packages. Some installers also download components during installation.
+- Python if you want to use the development resource managers.
 
-- Windows with [AutoIt3](https://www.autoitscript.com/site/autoit/downloads/) (to run the GUI and to compile `run.exe`) and PowerShell 5.1.
-- A USB drive with [Ventoy](https://www.ventoy.net/) installed, and a Windows 11 ISO.
-- Optional: SDIO files in `drivers/sdio/`, your own `rarreg.key` for WinRAR.
+The deployment executables are built for x64. An ARM64 option in the answer-file editor does not establish ARM64 support for the complete workflow.
 
-### <a id="step-by-step"></a>🛠️ STEP-BY-STEP
+### Prepare the configuration and USB
 
-1. Start the GUI: `AutoIt3_x64.exe AutoInstaller.au3` (or the VS Code task *AutoInstaller: Run*).
-2. **Unattend**: edition, language, disks, accounts, privacy, bloatware; **Save**.
-3. **Apps**: tick applications, **Download** their setup files; **Save**. **Configure** and **Drivers**: adjust and **Save**.
-4. Copy the Windows 11 ISO to `\Windows\Windows11\w11.iso` and/or the Windows 10 ISO to `\Windows\Windows10\w10.iso` on the Ventoy USB drive.
-5. **Extract**: pick the USB drive, press *Dry run* to review, then *Copy to USB*.
-6. Boot the target PC from the USB drive, choose *Windows 11* and press Enter. Windows installs unattended; after the first logon a console window installs the applications, configures Windows and installs drivers. The report is saved as `C:\AutoInstaller\report.md`.
+1. From the repository root, launch the GUI:
 
-### <a id="verification"></a>✅ VERIFICATION
+   ```powershell
+   & "${env:ProgramFiles(x86)}\AutoIt3\AutoIt3_x64.exe" .\AutoInstaller.au3
+   ```
 
-Check `C:\AutoInstaller\report.md` and the logs next to it (`apps.log`, `confwin.log`, `drivers.log`, `run.log`).
+   The VS Code task **AutoInstaller: Run** launches the same entry point.
 
-<br clear="left"/>
+2. In **Unattend**, review the edition, language, accounts, disk layout, privacy and removal options. The selected edition must match the ISO. Save the settings.
+3. In **Apps**, select applications and shortcuts, then download their setup files. Supply local packages for entries without a download URL. Adjust **Configure** and **Drivers**, then use **Save all**.
+4. In **Extract**, select the Ventoy USB drive. Run **Dry run**, review the log, then use **Copy to USB**. This builds `run.exe` and the application mini-installers and copies the deployment files.
+5. Use **Copy Windows ISO...** and specify whether the image is Windows 10 or Windows 11. Alternatively, copy it manually to the corresponding path:
 
----
+   | Image | Path on the USB drive |
+   | --- | --- |
+   | Windows 11 | `\Windows\Windows11\w11.iso` |
+   | Windows 10 | `\Windows\Windows10\w10.iso` |
 
-## <a id="incoming-features"></a>🔮 INCOMING FEATURES
+6. Test the drive in a VM before deploying to a physical PC. See [Testing the USB drive in VMware](docs/TEST_IN_VMWARE.md).
 
-These below are my `ideas`, `not promises`:
+**Disk selection matters:** automatic partitioning can erase the selected target disk. Review the generated answer files before booting. Choose `Manual.xml` (Windows 11) or `Manual10.xml` (Windows 10) in Ventoy when you want Windows Setup to ask for the disk.
 
-|No.|Features|
-|---|---|
-|0|GUI for customization|
-|1|Auto-download setup files/dependencies/third-party tools|
-|2|Re-organize project structure|
-|3|Add more .au3 mini-installers|
+### Install on the target PC
 
-## <a id="changelog"></a>⏳ CHANGELOG
+Boot from the USB drive and choose the Windows image. Ventoy offers the automatic and manual answer files; the automatic template is selected after 10 seconds by the default configuration.
 
+After Windows setup and the first logon, `run.exe --full` starts from the USB drive:
 
-**🏗️ Underconstruction...**
+```text
+Applications -> Windows configuration -> Drivers -> Report
+```
 
-## <a id="known-issues"></a>⚠️ KNOWN ISSUES
+Keep the USB connected while its files are needed. The driver step requires Internet access and may restart the PC. Without Internet access, it is skipped and recorded in the results; an offline application installation still requires every selected package and its dependencies to be available locally.
 
-**🏗️ Underconstruction...**
+## Configuration and execution
 
-## <a id="references"></a>📚 REFERENCES
+| File | Purpose |
+| --- | --- |
+| `config.ini` | `[Run] apps`, `confwin` and `drivers` switches for `--full` |
+| `apps/config.ini` | App selection, setup filenames, URLs, shortcuts, concurrency, retries and timeouts |
+| `confwin/config.ini` | Post-installation Windows settings |
+| `gui/config.ini` | GUI preferences |
+| `unattend/AutoInstaller.xml`, `unattend/Manual.xml` | Windows 11 answer files generated by the GUI |
+| `unattend/AutoInstaller10.xml`, `unattend/Manual10.xml` | Windows 10 answer files generated with the same settings and adjusted edition names |
+| `tools/Ventoy/AutoInstaller/ventoy.json` | Ventoy aliases, theme and automatic answer-file selection |
 
-|No.|Ref.|
-|---|---|
-|0|[Unattend Generator Schneegans.de](https://schneegans.de/windows/unattend-generator/)|
-|1|[Microsoft Autounattend](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/)|
-|2|[GRUB2 Theme Icons](https://www.gnome-look.org/p/2206122)|
-|3|[Cascadia-Code Fonts](https://fonts.google.com/specimen/Cascadia+Code)|
-|4|[AutoIt Scripts](https://www.autoitscript.com/wiki/)|
-|5|[Snappy Driver Installer Origin](https://www.snappy-driver-installer.org/)|
+The USB payload contains `\AutoInstaller\` for the runner and selected application folders, the four answer files at the drive root, and the menu assets under `\ventoy\`. The marker file allows the scripts to locate the payload even if the USB drive letter changes. The configuration GUI is not part of this payload.
 
-## <a id="license"></a>⚖️ LICENSE
+The copy script preserves unrelated files and backs up an existing `ventoy.json` as `ventoy.json.bak`; existing deployment files can be overwritten. It does not remove stale application folders from previous copies.
 
-Please refer to [LICENSE.md](LICENSE.md) for more information.
+For a command-line preview from the repository root, replace `F:` with your USB drive:
 
-### **🚨 DISCLAIMER & COMPLIANCE STATEMENT**
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/Ventoy/extract.ps1 -Drive F: -DryRun
+```
 
-> **Notice:** The software demonstrated and provided in this repository is completely clean and does not contain, facilitate, or execute any unauthorized activation scripts, crack tools, bypasses, or unlawful modification mechanisms.
+Dry run prevents writes to the USB, but still builds local executables by default. Add `-NoBuild` only when those executables already exist. The script checks that the destination is on a USB disk and is not a system/boot disk. ISO copying is a separate GUI action or manual step.
 
-1. **Windows Licensing & Activation:**
-   - The tool strictly supports standard product key injection for users possessing legitimate, officially purchased volume/retail licenses (e.g., physical product keys from authorized distributors, digital licenses directly purchased from official channels), or automatic detection of genuine OEM digital product keys embedded within system BIOS/firmware.
-   - If no valid license key is provided or detected, the operating system remains entirely **unactivated** in its default evaluation state. *Note: Product keys must strictly correspond to their respective Windows editions.*
+On the **target/test PC**, an elevated prompt can run `X:\AutoInstaller\run.exe` with `--apps`, `--confwin`, `--drivers` or `--report` to repeat an individual step. Replace `X:` with the USB drive letter. `--full` reads the root step switches; individual modes run their requested step directly. `--no-pause` disables the final prompt.
 
-2. **Microsoft Office Deployment:**
-   - Office installation is handled exclusively via the official Microsoft Office Deployment Tool (ODT) using genuine, unaltered sources downloaded directly from Microsoft content delivery networks (CDNs).
-   - The tool solely orchestrates deployment according to predetermined XML configuration files—specifying application components (Word, Excel, PowerPoint, Access), language packs (e.g., `vi-vn`, `en-us`), and user-provided volume product keys (or BIOS-detected credentials).
-   - In the absence of a user-provided license key, Microsoft Office installs in an **unlicensed** state, awaiting official user activation, Microsoft 365 credential login, or product key entry. *Note: Product keys are strictly valid only for their corresponding software suites.*
-   - The tool functions solely as a deployment orchestrator. **Misuse of an unlicensed installation (such as unauthorized commercial usage without a valid Microsoft 365 subscription or failure to procure proper licensing) is strictly outside the scope and responsibility of this tool and its author.**
+### Local application files
 
-3. **Third-Party Applications:**
-   - All third-party applications deployed by this tool are strictly freeware (e.g., Google Chrome Standalone), open-source software (e.g., LibreOffice, OBS Studio), or products offering an official free tier (e.g., TeamViewer).
-   - For proprietary software providing trial evaluation periods (e.g., WinRAR), users are explicitly encouraged to purchase a valid commercial license from the respective vendor.
+- **Office2016:** place `bin.exe`, `configuration-x64.xml` and `Office\Data` under `apps/Office2016/`. The mini-installer sets `SourcePath` to its own directory at runtime. This payload is not included in Git.
+- **MicrosoftOffice:** uses the Office Deployment Tool package and the bundled ODT configuration files; downloading the deployment tool alone does not make the Office installation offline.
+- **Fonts:** place your font files in `apps/Fonts/`.
+- **WinRAR:** supply your own `apps/WinRAR/rarreg.key`; see [rarreg.key.example](apps/WinRAR/rarreg.key.example).
+- **SDIO:** supply its files under `drivers/sdio/`. The current driver workflow still checks for Internet connectivity.
 
-4. **Open-Source Derivatives & Liability Waiver:**
-   - This project is published under the open-source [**MIT License**](https://en.wikipedia.org/wiki/MIT_License).
-   - The original author ([1172005thinh](https://github.com/1172005thinh)) assumes **no responsibility or liability** for any third-party forks, redistributions, or modified versions that may inject, modify, or append unauthorized activation scripts, cracks, or malicious payloads.
+See [apps/README.md](apps/README.md) for mini-installer arguments, exit codes and application details.
 
-> **Absolute Prohibition:** This tool does **not** contain, distribute, or promote any illegal cracking methods, KMS emulators, keygens, or license tampering mechanisms under any circumstances or by any means.
+## Reports and troubleshooting
 
-> **NOTE**: I am *not a lawyer*. This disclaimer is based on ***`my understanding`*** and ***`translated with AI`***.
+Check `C:\AutoInstaller\report.md` after installation. Logs in the same directory include `run.log`, `apps.log`, `confwin.log`, `drivers.log` and `setup-scripts.log`, depending on which steps ran. The report also reads Windows setup logs under `C:\Windows\Setup\Scripts`.
 
-## <a id="contribution"></a>🤝 CONTRIBUTION
+- Missing application setup: check **Apps**, its configured `setup_file` and the files copied to the USB.
+- Failed application: inspect `apps.log`; the runner records installed, already installed, failed and disabled results.
+- Windows settings: inspect the `[VALIDATION] PASS/FAIL` lines in `confwin.log`.
+- Drivers or restart/resume: inspect `drivers.log` and the final report.
 
-This is a `hobby project`, I am the only developer and I am still in school so I can not promise to update the tools regularly. It is my own decision to maintain or discontinue this project at any time.
+## Development
 
-**Author: `1172005thinh`** <img src="https://avatars.githubusercontent.com/u/190686462?v=4" width="32" height="32" align="center" style="margin-left: 10px;" />
+Run commands from the repository root:
 
-- `Hung Thinh Nguyen` [GitHub](https://github.com/1172005thinh)
-- `Nguyễn Hưng Thịnh` [Facebook](https://www.facebook.com/quickcomp.hungthinhnguyen)
-- `HungThinhCloud` [Public Profile](https://hungthinhcloud.freeddns.org/about/)
+```powershell
+# Check AutoIt entry points; errors or warnings produce a nonzero exit code
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/AutoInstaller/au3check.ps1
 
-**Contributors: `AI Agents`**
+# Compile the target-PC runner and application mini-installers
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/AutoInstaller/build.ps1
 
-- `Claude - Anthropic` - Master reasoning
-- `Codex - OpenAI` - Coder
-- `Gemini - Google` - Researching and validation testing
+# Audit the corresponding resources after editing them
+python tools/AutoInstaller/i18n_manager.py audit
+python tools/AutoInstaller/theme_manager.py audit
+python tools/AutoInstaller/data_manager.py audit
+```
+
+Both PowerShell development scripts accept `-AutoItDir` for a non-default AutoIt installation. To compile the GUI as `AutoInstaller.exe`, use the separate VS Code task **AutoInstaller: Build**.
+
+Use the existing translation and theme modules for GUI changes; keep `en-us.json` and `vi-vn.json` aligned. Do not commit downloaded installers, compiled executables, logs, private license files or real account credentials. Check generated answer files for personal data before sharing them.
+
+Syntax checks and resource audits do not validate a complete Windows installation. Use a disposable VM for installation tests; running the application, configuration or driver steps changes the machine.
+
+## Known limitations
+
+- Real hardware validation remains pending. See [CHANGELOG.md](CHANGELOG.md) for recorded changes and VM results.
+- The included application catalog is broader than the tested installation set. Not every mini-installer has been verified end to end.
+- Download URLs and vendor silent-install behavior may change. The changelog records unresolved download sources for Java, Nilesoft Shell and Kaspersky; verify or supply those packages before deployment.
+- Offline deployment depends on the selected installers and their dependencies. The driver step currently needs Internet access.
+- Windows 10 templates are included; their presence does not establish the same test coverage as Windows 11.
+
+## References
+
+- [Ventoy plugin documentation](https://www.ventoy.net/en/plugin_entry.html)
+- [Schneegans Windows Unattend Generator](https://schneegans.de/windows/unattend-generator/)
+- [Microsoft unattended Windows setup reference](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/)
+- [AutoIt documentation](https://www.autoitscript.com/wiki/)
+- [Snappy Driver Installer Origin](https://www.snappy-driver-installer.org/)
+- [GRUB2 theme icons](https://www.gnome-look.org/p/2206122)
+- [Cascadia Code fonts](https://fonts.google.com/specimen/Cascadia+Code)
+
+## License and third-party software
+
+AutoInstaller is published under the [MIT License](LICENSE.md). Windows, Office and other third-party applications retain their own licenses. Supply valid licenses where required; installing software through AutoInstaller does not grant a license or activate it. Use your own authorized installation sources and license files.
+
+## Contributing
+
+This is a hobby project maintained by [1172005thinh](https://github.com/1172005thinh) (Hung Thinh Nguyen). Maintenance and release schedules are not guaranteed.
+
+When reporting a problem or proposing a change, include the affected component, reproduction steps and relevant logs with credentials and personal information removed. State whether it was tested in a VM or on physical hardware.
