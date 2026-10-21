@@ -59,11 +59,11 @@ Click a screenshot to view it at full size.
 
 ### Ventoy theme previews
 
-The Ventoy menu uses the [LuckyBoot theme](tools/Ventoy/AutoInstaller/theme/LuckyBoot) and [ventoy.json](tools/Ventoy/AutoInstaller/ventoy.json). The existing boot-menu previews are shown below, separately from the configuration GUI.
+The Ventoy menu uses the [LuckyBoot neon theme](tools/Ventoy/AutoInstaller/theme/LuckyBoot) with the four-leaf clover logo and [ventoy.json](tools/Ventoy/AutoInstaller/ventoy.json). These previews link directly to the background assets used by the current theme, separately from the configuration GUI. They are background previews, not boot screenshots: Ventoy draws the menu entries, selection and countdown over them at boot.
 
-| Dark theme preview | Light theme preview |
+| LuckyBoot neon — 16:9 (1920 × 1080) | LuckyBoot neon — 4:3 (1024 × 768) |
 | :---: | :---: |
-| ![Dark theme preview](docs/preview/preview_dark43.png) | ![Light theme preview](docs/preview/preview_light43.png) |
+| [![Current LuckyBoot neon background at 1920 × 1080](tools/Ventoy/AutoInstaller/theme/LuckyBoot/neon_1920x1080.jpg)](tools/Ventoy/AutoInstaller/theme/LuckyBoot/neon_1920x1080.jpg) | [![Current LuckyBoot neon background at 1024 × 768](tools/Ventoy/AutoInstaller/theme/LuckyBoot/neon_1024x768.jpg)](tools/Ventoy/AutoInstaller/theme/LuckyBoot/neon_1024x768.jpg) |
 
 ## Project structure
 
