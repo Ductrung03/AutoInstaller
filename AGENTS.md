@@ -1,5 +1,9 @@
 # Hướng dẫn làm việc với AutoInstaller
 
+Nên commit thư mục graphify-out/ vào git không?
+
+Nên. Khi commit graphify-out/, tất cả thành viên trong team sẽ có bản đồ sẵn ngay sau khi git pull - không ai phải xây lại từ đầu. Chỉ cần thêm vào .gitignore: graphify-out/cost.json (chứa thông tin chi phí, không cần share).
+
 ## Ngôn ngữ
 
 - Trao đổi, giải thích thay đổi và báo cáo kiểm tra bằng tiếng Việt.

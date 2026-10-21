@@ -1,0 +1,284 @@
+{
+  ".vscode/tasks.json": {
+    "mtime": 1791866754.3320918,
+    "seen": 1792081793.799775,
+    "ast_hash": "bf9b9500115977626dfb03be798ecf8d",
+    "semantic_hash": "bf9b9500115977626dfb03be798ecf8d"
+  },
+  "apps/Fonts/install_fonts.ps1": {
+    "mtime": 1790335110.2036273,
+    "seen": 1791866037.348612,
+    "ast_hash": "5d6c3e5485c605bf56e1cc9e733f8d21",
+    "semantic_hash": "5d6c3e5485c605bf56e1cc9e733f8d21"
+  },
+  "apps/manifest.json": {
+    "mtime": 1791937579.2258854,
+    "seen": 1792081793.8001163,
+    "ast_hash": "5cb9b88f26842f96297f56ed46def1be",
+    "semantic_hash": "5cb9b88f26842f96297f56ed46def1be"
+  },
+  "gui/assets/langs/en-us.json": {
+    "mtime": 1792020115.589891,
+    "seen": 1792081793.800123,
+    "ast_hash": "85851334f09668a1a02428ef8d5fd9da",
+    "semantic_hash": "85851334f09668a1a02428ef8d5fd9da"
+  },
+  "gui/assets/langs/vi-vn.json": {
+    "mtime": 1792020115.5918949,
+    "seen": 1792081793.8001244,
+    "ast_hash": "01b7004205d95d388a92ba50703b57bd",
+    "semantic_hash": "01b7004205d95d388a92ba50703b57bd"
+  },
+  "gui/assets/themes/dark.json": {
+    "mtime": 1791996608.15259,
+    "seen": 1792081793.8001263,
+    "ast_hash": "9d8e1fd908444d25e1c348ee9161e798",
+    "semantic_hash": "9d8e1fd908444d25e1c348ee9161e798"
+  },
+  "gui/assets/themes/light.json": {
+    "mtime": 1791996608.1295211,
+    "seen": 1792081793.8001277,
+    "ast_hash": "3746224a0843468d0f313b21bd03d8ab",
+    "semantic_hash": "3746224a0843468d0f313b21bd03d8ab"
+  },
+  "tools/AutoInstaller/data_manager.py": {
+    "mtime": 1791774643.1956139,
+    "seen": 1791866037.3486192,
+    "ast_hash": "e872ae89dc449365cd486276537eb0ff",
+    "semantic_hash": "e872ae89dc449365cd486276537eb0ff"
+  },
+  "tools/AutoInstaller/i18n_manager.py": {
+    "mtime": 1791866958.4421215,
+    "seen": 1792081793.8003085,
+    "ast_hash": "1fe35e71a4cdcdc26b36effcdd5481a4",
+    "semantic_hash": "1fe35e71a4cdcdc26b36effcdd5481a4"
+  },
+  "tools/AutoInstaller/theme_manager.py": {
+    "mtime": 1790335110.353324,
+    "seen": 1791866037.3486207,
+    "ast_hash": "5705f5e7ad841399a5cd5d1c46b6523b",
+    "semantic_hash": "5705f5e7ad841399a5cd5d1c46b6523b"
+  },
+  "tools/Ventoy/AutoInstaller/ventoy.json": {
+    "mtime": 1791868691.128778,
+    "seen": 1792081793.800426,
+    "ast_hash": "dc7153709d98b3d76bb0533b37df9c17",
+    "semantic_hash": "dc7153709d98b3d76bb0533b37df9c17"
+  },
+  "CHANGELOG.md": {
+    "mtime": 1792024730.9493537,
+    "seen": 1792081793.80043,
+    "ast_hash": "37f52d8ce9cf5aec34e75a3fcedbbfe1",
+    "semantic_hash": "37f52d8ce9cf5aec34e75a3fcedbbfe1"
+  },
+  "LICENSE.md": {
+    "mtime": 1790335110.2003546,
+    "seen": 1791866037.348623,
+    "ast_hash": "89d2b227f7bf7b950c6e051969873597",
+    "semantic_hash": "89d2b227f7bf7b950c6e051969873597"
+  },
+  "README.md": {
+    "mtime": 1791880831.661663,
+    "seen": 1792081793.8004322,
+    "ast_hash": "4e94bd19ace7a59ed731b64c1beede0f",
+    "semantic_hash": "4e94bd19ace7a59ed731b64c1beede0f"
+  },
+  "apps/README.md": {
+    "mtime": 1791969498.2736866,
+    "seen": 1792081793.8004339,
+    "ast_hash": "37f09011bd0a995fdc77f8f1982794da",
+    "semantic_hash": "37f09011bd0a995fdc77f8f1982794da"
+  },
+  "confwin/README.md": {
+    "mtime": 1791880067.8300016,
+    "seen": 1792081793.8004353,
+    "ast_hash": "edb0a5f64a68a0450bfe1464ac95c452",
+    "semantic_hash": "edb0a5f64a68a0450bfe1464ac95c452"
+  },
+  "docs/README.md": {
+    "mtime": 1790335110.217659,
+    "seen": 1791866037.3486261,
+    "ast_hash": "c2c3e7cc8656726bbbbd3cf425251e90",
+    "semantic_hash": "c2c3e7cc8656726bbbbd3cf425251e90"
+  },
+  "docs/tree/repository.md": {
+    "mtime": 1790335110.3116517,
+    "seen": 1791866037.348627,
+    "ast_hash": "57c7314894c2cd8da738d7e21125a1df",
+    "semantic_hash": "57c7314894c2cd8da738d7e21125a1df"
+  },
+  "docs/tree/usb.md": {
+    "mtime": 1790335110.3116517,
+    "seen": 1791866037.348628,
+    "ast_hash": "a061798015e3880a0be37872f3d35dac",
+    "semantic_hash": "a061798015e3880a0be37872f3d35dac"
+  },
+  "drivers/README.md": {
+    "mtime": 1791880067.8291311,
+    "seen": 1792081793.8004405,
+    "ast_hash": "7815eabc68384480f67fccb9f034e0d0",
+    "semantic_hash": "7815eabc68384480f67fccb9f034e0d0"
+  },
+  "drivers/sdio/README.md": {
+    "mtime": 1791880067.8291311,
+    "seen": 1792081793.8004417,
+    "ast_hash": "4652b81d27bd1b732fee9a26ab430fcf",
+    "semantic_hash": "4652b81d27bd1b732fee9a26ab430fcf"
+  },
+  "gui/README.md": {
+    "mtime": 1790335110.3136804,
+    "seen": 1791866037.3486304,
+    "ast_hash": "b9d52c553bf0f830c1f3a36d9701f0e9",
+    "semantic_hash": "b9d52c553bf0f830c1f3a36d9701f0e9"
+  },
+  "gui/assets/README.md": {
+    "mtime": 1790335110.3136804,
+    "seen": 1791866037.3486314,
+    "ast_hash": "90da8dbf598e160ac3598fe7b1292054",
+    "semantic_hash": "90da8dbf598e160ac3598fe7b1292054"
+  },
+  "gui/assets/data/README.md": {
+    "mtime": 1791774643.1903944,
+    "seen": 1791866037.3486323,
+    "ast_hash": "76d8ff6d9ea86cf27161903f9da4d1cc",
+    "semantic_hash": "76d8ff6d9ea86cf27161903f9da4d1cc"
+  },
+  "gui/assets/icons/README.md": {
+    "mtime": 1790335110.3149905,
+    "seen": 1791866037.348633,
+    "ast_hash": "60a8528f96be262f038a44b9c1504a60",
+    "semantic_hash": "60a8528f96be262f038a44b9c1504a60"
+  },
+  "gui/assets/langs/README.md": {
+    "mtime": 1790335110.3443263,
+    "seen": 1791866037.3486347,
+    "ast_hash": "4602788c98ce088a4d193eb304f891dc",
+    "semantic_hash": "4602788c98ce088a4d193eb304f891dc"
+  },
+  "gui/assets/themes/README.md": {
+    "mtime": 1790335110.3453255,
+    "seen": 1791866037.3486354,
+    "ast_hash": "a1baa9c20b1bf2464bd85592a610e379",
+    "semantic_hash": "a1baa9c20b1bf2464bd85592a610e379"
+  },
+  "gui/controls/README.md": {
+    "mtime": 1790335110.3463242,
+    "seen": 1791866037.3486362,
+    "ast_hash": "037b4c929fc81370fbebfe085262f081",
+    "semantic_hash": "037b4c929fc81370fbebfe085262f081"
+  },
+  "gui/modules/README.md": {
+    "mtime": 1790335110.347324,
+    "seen": 1791866037.3486366,
+    "ast_hash": "f621ea2f1313bd60bf6b908b20ac5a15",
+    "semantic_hash": "f621ea2f1313bd60bf6b908b20ac5a15"
+  },
+  "gui/views/README.md": {
+    "mtime": 1790335110.3493245,
+    "seen": 1791866037.3486376,
+    "ast_hash": "b7a7945c4cd67d8443761bc29b140344",
+    "semantic_hash": "b7a7945c4cd67d8443761bc29b140344"
+  },
+  "tools/AutoInstaller/README.md": {
+    "mtime": 1791880067.8310063,
+    "seen": 1792081793.8004448,
+    "ast_hash": "5dcb6b5a2bdc4f01441189c7d87962d7",
+    "semantic_hash": "5dcb6b5a2bdc4f01441189c7d87962d7"
+  },
+  "tools/AutoIt/README.md": {
+    "mtime": 1790335110.353324,
+    "seen": 1791866037.348639,
+    "ast_hash": "beb1412361b7f0957554bd6a928e707a",
+    "semantic_hash": "beb1412361b7f0957554bd6a928e707a"
+  },
+  "tools/README.md": {
+    "mtime": 1791880067.8300016,
+    "seen": 1792081793.8004467,
+    "ast_hash": "65f3eee89aaad06539d11ab454d3abef",
+    "semantic_hash": "65f3eee89aaad06539d11ab454d3abef"
+  },
+  "tools/Ventoy/AutoInstaller/README.md": {
+    "mtime": 1790335110.3543248,
+    "seen": 1791866037.3486404,
+    "ast_hash": "81051bcc2cf1bedf378224b0a93e2877",
+    "semantic_hash": "81051bcc2cf1bedf378224b0a93e2877"
+  },
+  "tools/Ventoy/README.md": {
+    "mtime": 1791880067.8310063,
+    "seen": 1792081793.800448,
+    "ast_hash": "8e04dfb4d8dafe9490e029c0617af361",
+    "semantic_hash": "8e04dfb4d8dafe9490e029c0617af361"
+  },
+  "unattend/README.md": {
+    "mtime": 1791880067.8300016,
+    "seen": 1792081793.8004494,
+    "ast_hash": "8ded61988e3e5f557b87e5070830ed88",
+    "semantic_hash": "8ded61988e3e5f557b87e5070830ed88"
+  },
+  "confwin/configure-windows.ps1": {
+    "mtime": 1791867993.8962512,
+    "seen": 1792081793.8001187,
+    "ast_hash": "2d918d1d613c524c80c95607c4daaf0f",
+    "semantic_hash": "2d918d1d613c524c80c95607c4daaf0f"
+  },
+  "drivers/install-drivers.ps1": {
+    "mtime": 1791936670.131437,
+    "seen": 1792081793.800121,
+    "ast_hash": "267ec358955b93fe74ea991f21dfd36d",
+    "semantic_hash": "267ec358955b93fe74ea991f21dfd36d"
+  },
+  "report/report.ps1": {
+    "mtime": 1791927593.397392,
+    "seen": 1792081793.8001292,
+    "ast_hash": "b4f1915c07b97f8d308bf48928d7a5aa",
+    "semantic_hash": "b4f1915c07b97f8d308bf48928d7a5aa"
+  },
+  "tools/AutoInstaller/au3check.ps1": {
+    "mtime": 1791866373.97058,
+    "seen": 1792081793.8001304,
+    "ast_hash": "529e47030aefb4c5ae7e45b1fddee7d0",
+    "semantic_hash": "529e47030aefb4c5ae7e45b1fddee7d0"
+  },
+  "tools/AutoInstaller/build.ps1": {
+    "mtime": 1791868610.8071103,
+    "seen": 1792081793.8001318,
+    "ast_hash": "56555a8cef4d4ad413dca2445a28b2db",
+    "semantic_hash": "56555a8cef4d4ad413dca2445a28b2db"
+  },
+  "tools/Ventoy/extract.ps1": {
+    "mtime": 1792022090.536218,
+    "seen": 1792081793.800428,
+    "ast_hash": "b33b3b7c6d16e5fda44905e425b53923",
+    "semantic_hash": "b33b3b7c6d16e5fda44905e425b53923"
+  },
+  "docs/TEST_IN_VMWARE.md": {
+    "mtime": 1791880213.0250502,
+    "seen": 1792081793.8004367,
+    "ast_hash": "89dbaa01c86ad037bf19c221b6b3fc2f",
+    "semantic_hash": "89dbaa01c86ad037bf19c221b6b3fc2f"
+  },
+  "report/README.md": {
+    "mtime": 1791880067.8300016,
+    "seen": 1792081793.800443,
+    "ast_hash": "aa9ea84b11a6dfd8df785e9d36f170f3",
+    "semantic_hash": "aa9ea84b11a6dfd8df785e9d36f170f3"
+  },
+  "confwin/wallpaper.png": {
+    "mtime": 1790335110.343326,
+    "seen": 1792081793.8004508,
+    "ast_hash": "d4831d84bb30cf6e38554e2bbfb75699",
+    "semantic_hash": "d4831d84bb30cf6e38554e2bbfb75699"
+  },
+  "docs/preview/preview_dark169.png": {
+    "mtime": 1790335110.2419555,
+    "seen": 1792081793.800452,
+    "ast_hash": "993a3bed4f7f5395071f5d990367c30e",
+    "semantic_hash": "993a3bed4f7f5395071f5d990367c30e"
+  },
+  "docs/preview/preview_light169.png": {
+    "mtime": 1790335110.287956,
+    "seen": 1792081793.8004532,
+    "ast_hash": "7edd3d49c4bf27fc1261e6543f016e1d",
+    "semantic_hash": "7edd3d49c4bf27fc1261e6543f016e1d"
+  }
+}
