@@ -14,7 +14,7 @@
 		<component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
 			<DiskConfiguration>
 				<Disk wcm:action="add">
-					<DiskID>$$VT_WINDOWS_DISK_1ST_NONVTOY$$</DiskID>
+					<DiskID>1</DiskID>
 					<WillWipeDisk>true</WillWipeDisk>
 					<CreatePartitions><CreatePartition wcm:action="add"><Order>1</Order><Type>EFI</Type><Size>512</Size></CreatePartition><CreatePartition wcm:action="add"><Order>2</Order><Type>MSR</Type><Size>16</Size></CreatePartition><CreatePartition wcm:action="add"><Order>3</Order><Type>Primary</Type><Extend>true</Extend></CreatePartition></CreatePartitions>
 					<ModifyPartitions><ModifyPartition wcm:action="add"><Order>1</Order><PartitionID>1</PartitionID><Label>System</Label><Format>FAT32</Format></ModifyPartition><ModifyPartition wcm:action="add"><Order>2</Order><PartitionID>2</PartitionID></ModifyPartition><ModifyPartition wcm:action="add"><Order>3</Order><PartitionID>3</PartitionID><Label>Windows</Label><Letter>C</Letter><Format>NTFS</Format></ModifyPartition></ModifyPartitions>
@@ -30,7 +30,7 @@
 						</MetaData>
 					</InstallFrom>
 					<InstallTo>
-						<DiskID>$$VT_WINDOWS_DISK_1ST_NONVTOY$$</DiskID>
+						<DiskID>1</DiskID>
 						<PartitionID>3</PartitionID>
 					</InstallTo>
 					<WillShowUI>Never</WillShowUI>
@@ -127,12 +127,12 @@
 				<Enabled>true</Enabled>
 				<LogonCount>1</LogonCount>
 				<Password>
-					<Value>Password123</Value>
+					<Value></Value>
 					<PlainText>true</PlainText>
 				</Password>
 			</AutoLogon>
 			<UserAccounts>
-				<LocalAccounts><LocalAccount wcm:action="add"><Name>Admin</Name><DisplayName>Administrator</DisplayName><Group>Administrators</Group><Password><Value>Password123</Value><PlainText>true</PlainText></Password></LocalAccount></LocalAccounts>
+				<LocalAccounts><LocalAccount wcm:action="add"><Name>Admin</Name><DisplayName>Administrator</DisplayName><Group>Administrators</Group><Password><Value></Value><PlainText>true</PlainText></Password></LocalAccount></LocalAccounts>
 			</UserAccounts>
 			<FirstLogonCommands>
 				<SynchronousCommand wcm:action="add">

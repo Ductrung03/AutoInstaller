@@ -11,6 +11,8 @@ AutoInstaller prepares a Ventoy USB drive for a fresh Windows installation, then
 
 ## Contents
 
+- [Hướng dẫn sử dụng tiếng Việt (Markdown)](docs/HUONG_DAN_SU_DUNG_VI.md)
+- [Hướng dẫn sử dụng tiếng Việt (Word)](docs/HUONG_DAN_SU_DUNG_VI.docx)
 - [Why AutoInstaller](#why-autoinstaller)
 - [Features](#features)
 - [GUI screenshots](#gui-screenshots)

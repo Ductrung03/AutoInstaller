@@ -88,6 +88,17 @@ Func uiApplyRegions()
     Next
 EndFunc
 
+; Keep decorative labels behind interactive controls. Static labels can still win the
+; child-window hit test even when disabled, so explicitly move them to the bottom
+; of their canvas z-order after creation.
+Func _uiSendToBack($id)
+    Local $hCtrl = GUICtrlGetHandle($id)
+    If Not IsHWnd($hCtrl) Then Return
+    DllCall("user32.dll", "bool", "SetWindowPos", "hwnd", $hCtrl, "hwnd", 1, _
+        "int", 0, "int", 0, "int", 0, "int", 0, _
+        "uint", BitOR(0x0001, 0x0002, 0x0010, 0x0040))
+EndFunc
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Modules/UI - colors
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -175,6 +186,11 @@ EndFunc
 Func uiCard($sTitle, $iX, $iY, $iW, $iH)
     Local $idBorder = GUICtrlCreateLabel("", $iX, $iY, $iW, $iH)
     Local $idFill = GUICtrlCreateLabel("", $iX + 1, $iY + 1, $iW - 2, $iH - 2)
+    ; Decorative backgrounds must not intercept mouse clicks on the controls inside the card.
+    GUICtrlSetState($idBorder, $GUI_DISABLE)
+    GUICtrlSetState($idFill, $GUI_DISABLE)
+    _uiSendToBack($idBorder)
+    _uiSendToBack($idFill)
     _uiRound($idBorder, $iW, $iH, 14)
     _uiRound($idFill, $iW - 2, $iH - 2, 13)
     ; Only the creation order matters for the grouping, so the group is a hidden 1x1 control

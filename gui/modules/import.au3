@@ -157,7 +157,7 @@ Func unattendImportFromFile($sFilePath)
         Next
     Else
         $oDict.Item("AccountsCount") = 1
-        $oDict.Item("Account_0") = "1|Administrator|Admin|Administrator|Password123"
+        $oDict.Item("Account_0") = "1|Administrator|Admin|Administrator|"
     EndIf
     $oDict.Item("AutoLogonID") = String($iAutoLogonIdx)
 

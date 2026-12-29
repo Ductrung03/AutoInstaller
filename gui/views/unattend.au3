@@ -250,7 +250,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     ; Partition Disk ID
     $iItemY += $iRowH + $iLblH
     $idViewUnattendPartitionDiskIDLbl = GUICtrlCreateLabel("", $iX, $iItemY, $iLblW, $iLblH)
-    $idViewUnattendPartitionDiskIDInput = GUICtrlCreateInput("$$VT_WINDOWS_DISK_1ST_NONVTOY$$", $iX + $iLblW, $iItemY - $iPx, $iInputW, $iLblH + $iPx * 2)
+    $idViewUnattendPartitionDiskIDInput = GUICtrlCreateInput("1", $iX + $iLblW, $iItemY - $iPx, $iInputW, $iLblH + $iPx * 2)
 
     ; Partition Type
     $iItemY += $iRowH
@@ -470,7 +470,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     _GUICtrlListView_SetColumnWidth($idViewUnattendLocalAccTblList, 4, $iAccCol4W)
 
     ; Default account item (unhidden plain-text password)
-    GUICtrlCreateListViewItem("1|Administrator|Admin|Administrator|Password123", $idViewUnattendLocalAccTblList)
+    GUICtrlCreateListViewItem("1|Administrator|Admin|Administrator|", $idViewUnattendLocalAccTblList)
     _GUICtrlListView_SetItemSelected($idViewUnattendLocalAccTblList, 0, True, True)
 
     ; Accounts Input Edit Row (aligned with columns 1..4)
@@ -483,7 +483,7 @@ Func viewUnattendCreate($hViewPort, $iW, $iH)
     $iAccEditX += $iAccCol2W
     $idViewUnattendAccDispNameInput = GUICtrlCreateInput("Administrator", $iAccEditX + $iPx, $iItemY, $iAccCol3W - 2 * $iPx, $iLblH + $iPx * 2)
     $iAccEditX += $iAccCol3W
-    $idViewUnattendAccPassInput = GUICtrlCreateInput("Password123", $iAccEditX + $iPx, $iItemY, $iAccCol4W, $iLblH + $iPx * 2)
+    $idViewUnattendAccPassInput = GUICtrlCreateInput("", $iAccEditX + $iPx, $iItemY, $iAccCol4W, $iLblH + $iPx * 2)
 
     ; Accounts Action Buttons Row (right-aligned to table width)
     $iItemY += $iRowH
@@ -1709,7 +1709,7 @@ EndFunc
 
 Func _UnattendAccReset()
     _GUICtrlListView_DeleteAllItems(GUICtrlGetHandle($idViewUnattendLocalAccTblList))
-    GUICtrlCreateListViewItem("1|Administrator|Admin|Administrator|Password123", $idViewUnattendLocalAccTblList)
+    GUICtrlCreateListViewItem("1|Administrator|Admin|Administrator|", $idViewUnattendLocalAccTblList)
     GUICtrlSetData($idViewUnattendAccTypeCmb, "|" & $g_sViewUnattendAccTypes, "Administrator")
     _GUICtrlListView_SetItemSelected($idViewUnattendLocalAccTblList, 0, True, True)
     _UnattendAccOnSelect()
@@ -1719,7 +1719,7 @@ EndFunc
 
 Func _UnattendAccOnAdd()
     Local $iNextID = _GUICtrlListView_GetItemCount($idViewUnattendLocalAccTblList) + 1
-    If Not _UnattendTblAddRow($idViewUnattendLocalAccTblList, $iNextID & "|User|User" & $iNextID & "|User " & $iNextID & "|Password123", $g_aUnattendAccEdit, $g_aUnattendAccOpts) Then
+    If Not _UnattendTblAddRow($idViewUnattendLocalAccTblList, $iNextID & "|User|User" & $iNextID & "|User " & $iNextID & "|", $g_aUnattendAccEdit, $g_aUnattendAccOpts) Then
         appSetStatus(i18nGet("status.title", "Status: ") & i18nGet("unattend.status.account.max", "Accounts table has reached maximum capacity (8 accounts)"))
         Return
     EndIf

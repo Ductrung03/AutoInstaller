@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <title>LuckyClover</title>
+    <defs>
+        <linearGradient id="border" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#00d4ed"/>
+            <stop offset="0.5" stop-color="#7047ff"/>
+            <stop offset="1" stop-color="#ed27dc"/>
+        </linearGradient>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+            <feGaussianBlur stdDeviation="12" result="blur"/>
+            <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+        <path id="leaf" d="M 244,225 C 227,211 242,175 239,140 C 237,108 219,90 195,97 C 170,100 158,119 172,142 L 193,174 L 160,153 C 136,137 119,153 115,175 C 105,207 127,223 162,220 C 196,216 224,214 244,225 Z"/>
+        <g id="clover" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <use href="#leaf"/>
+            <use href="#leaf" transform="translate(512 0) scale(-1 1)"/>
+            <use href="#leaf" transform="translate(0 474) scale(1 -1)"/>
+            <use href="#leaf" transform="translate(512 474) scale(-1 -1)"/>
+            <path d="M 206,188 L 238,220 M 306,188 L 274,220 M 206,286 L 238,254 M 306,286 L 274,254"/>
+            <path d="M 256,237 C 254,272 299,318 265,379" stroke-width="9"/>
+        </g>
+    </defs>
+    <rect x="11" y="11" width="490" height="490" rx="109" fill="#0b0e24" stroke="url(#border)" stroke-width="6"/>
+    <use href="#clover" stroke="#00ff80" stroke-width="10" filter="url(#glow)"/>
+    <use href="#clover" stroke="#bcffcf" stroke-width="4"/>
+    <circle cx="256" cy="237" r="6" fill="#caffda"/>
+</svg>
